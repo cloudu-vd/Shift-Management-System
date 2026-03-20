@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ cá nhân{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+<h2>Hồ sơ cá nhân</h2>
+<p>Quản lý thông tin tài khoản của bạn</p>
+</div>
+
+<div class="row g-4">
+
+<!-- LEFT CARD -->
+
+<div class="col-md-4">
+
+<div class="card shadow-sm border-0 rounded-4 p-4 text-center">
+
+<div class="avatar-circle mx-auto mb-3">
+<i class="bi bi-person text-white fs-1"></i>
+</div>
+
+<h5 class="fw-semibold">{{request.user.ho_ten}}</h5>
+
+<p class="text-muted mb-1">{{request.user.email}}</p>
+
+<p class="text-muted">{{request.user.username}}</p>
+
+<hr>
+
+<div class="text-start mt-3">
+
+<p class="mb-2">
+<span class="text-muted">Cơ sở:</span>
+<span class="float-end fw-semibold">
+{{request.user.co_so.ten_co_so}}
+</span>
+</p>
+
+<p>
+<span class="text-muted">Vai trò:</span>
+
+<span class="badge bg-danger-subtle text-danger float-end px-3 py-2 rounded-pill">
+
+{% if request.user.vai_tro == "ADMIN" %}
+Quản trị viên
+{% elif request.user.vai_tro == "MANAGER" %}
+Quản lý
+{% else %}
+Nhân viên
+{% endif %}
+
+</span>
+
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- RIGHT CARD -->
+
+<div class="col-md-8">
+
+<div class="card shadow-sm border-0 rounded-4 p-4">
+
+<h5 class="fw-semibold mb-4">Thông tin cá nhân</h5>
+{% if request.GET.error == "email" %}
+<div class="alert alert-danger">
+Email đã tồn tại
+</div>
+{% endif %}
+
+{% if request.GET.error == "username" %}
+<div class="alert alert-danger">
+Username đã tồn tại
+</div>
+{% endif %}
+
+<form method="POST" action="/ho-so/update/">
+
+{% csrf_token %}
+
+<div class="row g-3">
+
+<div class="col-md-6">
+
+<label class="form-label">Họ và tên</label>
+
+<input type="text"
+name="ho_ten"
+class="form-control"
+value="{{request.user.ho_ten}}">
+
+</div>
+
+<div class="col-md-6">
+
+<label class="form-label">Email</label>
+
+<input type="email"
+name="email"
+class="form-control"
+value="{{request.user.email}}">
+
+</div>
+
+<div class="col-md-6">
+
+<label class="form-label">Username</label>
+
+<input type="text"
+name="username"
+class="form-control"
+value="{{request.user.username}}"
+required>
+
+</div>
+
+<div class="col-md-6">
+
+<label class="form-label">Cơ sở</label>
+
+<input type="text"
+class="form-control"
+value="{{request.user.co_so.ten_co_so}}"
+disabled>
+
+</div>
+
+<div class="col-md-6">
+
+<label class="form-label">Vai trò</label>
+
+<input type="text"
+class="form-control"
+value="{{request.user.vai_tro}}"
+disabled>
+
+</div>
+
+</div>
+
+<div class="text-end mt-4">
+
+<button class="btn btn-primary px-4 rounded-3">
+Cập nhật thông tin
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ĐỔI MẬT KHẨU -->
+
+<div class="card shadow-sm border-0 rounded-4 p-4 mt-4">
+
+<h5 class="fw-semibold mb-4">Đổi mật khẩu</h5>
+{% if request.GET.error == "old" %}
+<div class="alert alert-danger">
+Mật khẩu hiện tại không đúng
+</div>
+{% endif %}
+
+{% if request.GET.error == "same" %}
+<div class="alert alert-danger">
+Mật khẩu mới không được giống mật khẩu cũ
+</div>
+{% endif %}
+
+{% if request.GET.error == "confirm" %}
+<div class="alert alert-danger">
+Xác nhận mật khẩu không khớp
+</div>
+{% endif %}
+<form method="POST" action="/ho-so/password/">
+
+{% csrf_token %}
+
+<div class="row g-3">
+
+<div class="col-md-4">
+
+<label class="form-label">Mật khẩu hiện tại</label>
+<div class="input-group">
+<input type="password"
+name="old_password"
+class="form-control"
+id="oldPass"
+required>
+
+<span class="input-group-text" onclick="togglePass('oldPass')">
+<i class="bi bi-eye"></i>
+</span>
+</div>
+</div>
+
+<div class="col-md-4">
+
+<label class="form-label">Mật khẩu mới</label>
+
+<div class="input-group">
+
+<input type="password"
+name="new_password"
+class="form-control"
+id="newPass"
+required>
+
+<span class="input-group-text" onclick="togglePass('newPass')">
+<i class="bi bi-eye"></i>
+</span>
+
+</div>
+
+</div>
+
+<div class="col-md-4">
+
+<label class="form-label">Xác nhận mật khẩu</label>
+
+<div class="input-group">
+
+<input type="password"
+name="confirm_password"
+class="form-control"
+id="confirmPass"
+required>
+
+<span class="input-group-text" onclick="togglePass('confirmPass')">
+<i class="bi bi-eye"></i>
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="text-end mt-4">
+
+<button class="btn btn-primary px-4 rounded-3">
+Đổi mật khẩu
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+
+<!-- POPUP SUCCESS -->
+
+<div class="modal fade" id="successModal">
+
+<div class="modal-dialog modal-dialog-centered">
+
+<div class="modal-content">
+
+<div class="modal-header bg-success text-white">
+
+<h5 class="modal-title">Thành công</h5>
+
+<button class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body text-center">
+
+<i class="bi bi-check-circle text-success" style="font-size:50px"></i>
+
+<p class="mt-3">Thao tác thành công</p>
+</div>
+
+<div class="modal-footer justify-content-center">
+
+<button class="btn btn-success" data-bs-dismiss="modal">
+OK
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded",function(){
+
+const params=new URLSearchParams(window.location.search)
+
+if(params.get("success")){
+
+new bootstrap.Modal(document.getElementById("successModal")).show()
+
+}
+
+})
+
+
+</script>
+<script>
+
+const newPass=document.querySelector('[name="new_password"]')
+const confirmPass=document.querySelector('[name="confirm_password"]')
+function togglePass(id){
+
+const input=document.getElementById(id)
+
+if(input.type==="password"){
+
+input.type="text"
+
+}else{
+
+input.type="password"
+
+}
+
+}
+
+confirmPass.addEventListener("keyup",function(){
+
+if(newPass.value!==confirmPass.value){
+
+confirmPass.setCustomValidity("Mật khẩu xác nhận không khớp")
+
+}else{
+
+confirmPass.setCustomValidity("")
+
+}
+
+})
+
+</script>
+
+
+<style>
+
+.avatar-circle{
+width:110px;
+height:110px;
+background:linear-gradient(135deg,#2563eb,#1d4ed8);
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.card{
+background:#ffffff;
+}
+
+.form-control:focus{
+box-shadow:0 0 0 2px rgba(37,99,235,0.2);
+border-color:#2563eb;
+}
+
+</style>
+
+{% endblock %}  

@@ -1,0 +1,530 @@
+{% extends "base.html" %}
+{% block title %}Quản lý ca{% endblock %}
+
+{% block content %}
+
+<style>
+
+.card-custom{
+background:white;
+border-radius:20px;
+padding:24px;
+box-shadow:0 5px 20px rgba(0,0,0,0.05);
+}
+
+.action-icon{
+cursor:pointer;
+font-size:18px;
+}
+
+.action-icon:hover{
+transform:scale(1.1);
+}
+
+.input-error{
+color:#dc2626;
+font-size:13px;
+margin-top:4px;
+}
+
+</style>
+
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+<div>
+<h2>Quản lý ca</h2>
+<p>Quản lý danh sách ca làm việc</p>
+</div>
+
+<div class="d-flex align-items-center gap-2">
+
+{% if request.user.vai_tro == "ADMIN" %}
+
+<form method="get">
+
+<select name="coso"
+class="form-select"
+style="width:200px"
+onchange="this.form.submit()">
+
+{% for cs in coso_list %}
+
+<option value="{{cs.id}}"
+{% if cs.id|stringformat:"s" == selected_coso|stringformat:"s" %}selected{% endif %}>
+{{cs.ten_co_so}}
+</option>
+
+{% endfor %}
+
+</select>
+
+</form>
+
+{% endif %}
+
+<button
+class="btn btn-primary"
+data-bs-toggle="modal"
+data-bs-target="#addModal">
+
+<i class="bi bi-plus-lg"></i> Thêm ca
+
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card-custom">
+
+<table class="table align-middle">
+
+<thead>
+
+<tr>
+<th>Tên ca</th>
+<th>Giờ bắt đầu</th>
+<th>Giờ kết thúc</th>
+<th class="text-end">Hành động</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for ca in ca_list %}
+
+<tr>
+
+<td>{{ca.ten_ca}}</td>
+<td>{{ca.gio_bat_dau|time:"H:i"}}</td>
+<td>{{ca.gio_ket_thuc|time:"H:i"}}</td>
+
+<td class="text-end">
+
+<i
+class="bi bi-pencil text-primary me-3 action-icon"
+data-id="{{ca.id}}"
+data-ten="{{ca.ten_ca}}"
+data-start="{{ca.gio_bat_dau|time:'H:i'}}"
+data-end="{{ca.gio_ket_thuc|time:'H:i'}}"
+data-bs-toggle="modal"
+data-bs-target="#editModal"
+onclick="openEdit(this)">
+</i>
+
+<i
+class="bi bi-trash text-danger action-icon"
+onclick="confirmDelete({{ca.id}})">
+</i>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+
+
+<!-- MODAL THÊM -->
+
+<div class="modal fade" id="addModal">
+
+<div class="modal-dialog modal-dialog-centered">
+
+<div class="modal-content">
+
+<form method="POST"
+action="/ca/add/?coso={{selected_coso}}"
+id="addForm">
+
+{% csrf_token %}
+
+<div class="modal-header">
+<h5 class="modal-title">Thêm ca</h5>
+
+<button type="button"
+class="btn-close"
+data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<div class="mb-3">
+
+<label>Tên ca</label>
+
+<input id="ten_ca"
+name="ten_ca"
+class="form-control"
+required>
+
+<div id="nameError" class="input-error"></div>
+
+</div>
+
+<div class="row">
+
+<div class="col">
+
+<label>Giờ bắt đầu</label>
+
+<input id="start"
+type="time"
+step="60"
+lang="en-GB"
+name="gio_bat_dau"
+class="form-control"
+required>
+
+</div>
+
+<div class="col">
+
+<label>Giờ kết thúc</label>
+
+<input id="end"
+type="time"
+step="60"
+lang="en-GB"
+name="gio_ket_thuc"
+class="form-control"
+required>
+
+</div>
+
+</div>
+
+<div id="timeError" class="input-error"></div>
+
+<input type="hidden"
+name="co_so"
+value="{{selected_coso}}">
+
+</div>
+
+<div class="modal-footer">
+
+<button class="btn btn-secondary"
+data-bs-dismiss="modal">Hủy</button>
+
+<button class="btn btn-primary">Lưu</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- MODAL SỬA -->
+
+<div class="modal fade" id="editModal">
+
+<div class="modal-dialog modal-dialog-centered">
+
+<div class="modal-content">
+
+<form method="POST" id="editForm">
+
+{% csrf_token %}
+
+<div class="modal-header">
+
+<h5 class="modal-title">Chỉnh sửa ca</h5>
+
+<button type="button"
+class="btn-close"
+data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<div class="mb-3">
+
+<label>Tên ca</label>
+
+<input id="edit_ten"
+name="ten_ca"
+class="form-control">
+
+<div id="editNameError" class="input-error"></div>
+
+</div>
+
+<div class="row">
+
+<div class="col">
+
+<label>Giờ bắt đầu</label>
+
+<input id="edit_start"
+type="time"
+step="60"
+lang="en-GB"
+name="gio_bat_dau"
+class="form-control">
+
+</div>
+
+<div class="col">
+
+<label>Giờ kết thúc</label>
+
+<input id="edit_end"
+type="time"
+step="60"
+lang="en-GB"
+name="gio_ket_thuc"
+class="form-control">
+
+</div>
+
+</div>
+
+<div id="editTimeError" class="input-error"></div>
+
+</div>
+
+<div class="modal-footer">
+
+<button class="btn btn-secondary"
+data-bs-dismiss="modal">Hủy</button>
+
+<button class="btn btn-primary">Lưu</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- SUCCESS MODAL -->
+
+<div class="modal fade" id="successModal">
+
+<div class="modal-dialog modal-dialog-centered">
+
+<div class="modal-content">
+
+<div class="modal-header bg-success text-white">
+
+<h5 class="modal-title">Thành công</h5>
+
+<button class="btn-close"
+data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body text-center">
+
+<i class="bi bi-check-circle text-success"
+style="font-size:50px"></i>
+
+<p class="mt-3">Thao tác thành công</p>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+const caList = [
+{% for ca in ca_list %}
+{
+name:"{{ca.ten_ca}}",
+start:"{{ca.gio_bat_dau|time:'H:i'}}",
+end:"{{ca.gio_ket_thuc|time:'H:i'}}"
+},
+{% endfor %}
+]
+
+let oldName=null
+
+
+
+function openEdit(el){
+
+let id = el.dataset.id
+let ten = el.dataset.ten
+let start = el.dataset.start
+let end = el.dataset.end
+
+oldName=ten
+
+document.getElementById("edit_ten").value = ten
+document.getElementById("edit_start").value = start
+document.getElementById("edit_end").value = end
+
+document.getElementById("editForm").action =
+"/ca/edit/"+id+"/?coso={{selected_coso}}"
+
+}
+
+
+
+function confirmDelete(id){
+
+if(confirm("Bạn có chắc muốn xóa ca này?")){
+
+window.location.href =
+"/ca/delete/"+id+"/?coso={{selected_coso}}"
+
+}
+
+}
+
+
+
+function checkCa(start,end,name,ignoreName=null){
+
+for(let ca of caList){
+
+if(ignoreName && ca.name==ignoreName) continue
+
+if(ca.name.toLowerCase()==name.toLowerCase()){
+return "Tên ca đã tồn tại"
+}
+
+if(!(end<=ca.start || start>=ca.end)){
+return "Ca bị trùng giờ với "+ca.name
+}
+
+}
+
+return ""
+
+}
+
+
+
+document.getElementById("addForm").addEventListener("submit",function(e){
+
+let name=document.getElementById("ten_ca").value
+let start=document.getElementById("start").value
+let end=document.getElementById("end").value
+
+document.getElementById("timeError").innerText=""
+document.getElementById("nameError").innerText=""
+
+if(start>=end){
+
+document.getElementById("timeError").innerText="Giờ kết thúc phải lớn hơn giờ bắt đầu"
+e.preventDefault()
+return
+
+}
+
+let error=checkCa(start,end,name)
+
+if(error){
+
+if(error.includes("Tên"))
+document.getElementById("nameError").innerText=error
+else
+document.getElementById("timeError").innerText=error
+
+e.preventDefault()
+
+}
+
+})
+
+
+
+document.getElementById("editForm").addEventListener("submit",function(e){
+
+let name=document.getElementById("edit_ten").value
+let start=document.getElementById("edit_start").value
+let end=document.getElementById("edit_end").value
+
+document.getElementById("editTimeError").innerText=""
+document.getElementById("editNameError").innerText=""
+
+if(start>=end){
+
+document.getElementById("editTimeError").innerText="Giờ kết thúc phải lớn hơn giờ bắt đầu"
+e.preventDefault()
+return
+
+}
+
+let error=checkCa(start,end,name,oldName)
+
+if(error){
+
+if(error.includes("Tên"))
+document.getElementById("editNameError").innerText=error
+else
+document.getElementById("editTimeError").innerText=error
+
+e.preventDefault()
+
+}
+
+})
+
+
+
+document.getElementById("addModal").addEventListener("hidden.bs.modal",function(){
+
+document.getElementById("timeError").innerText=""
+document.getElementById("nameError").innerText=""
+
+})
+
+
+
+document.getElementById("editModal").addEventListener("hidden.bs.modal",function(){
+
+document.getElementById("editTimeError").innerText=""
+document.getElementById("editNameError").innerText=""
+
+})
+
+
+
+document.addEventListener("DOMContentLoaded",function(){
+
+const params=new URLSearchParams(window.location.search)
+
+if(params.get("success")==="1"){
+
+new bootstrap.Modal(
+document.getElementById("successModal")
+).show()
+
+}
+
+})
+
+</script>
+
+{% endblock %}

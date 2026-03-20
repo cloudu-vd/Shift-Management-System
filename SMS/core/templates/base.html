@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* ===== GLOBAL TYPOGRAPHY ===== */
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 16px;
+            color: #1f2937;
+        }
+
+        /* Tiêu đề trang chính */
+        h2 {
+            font-size: 30px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        /* Tiêu đề section trong card */
+        h5 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Mô tả nhỏ dưới tiêu đề */
+        .text-muted {
+            font-size: 14px !important;
+        }
+
+        /* Table */
+        .table th {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .table td {
+            font-size: 16px;
+        }
+
+        /* Badge */
+        .badge {
+            font-size: 12px;
+        }
+
+        /* Form */
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .form-control,
+        .form-select {
+            font-size: 14px;
+        }
+
+        /* Button */
+        .btn {
+            font-size: 14px;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #f1f5f9;
+            overflow: hidden; /* 🔥 Ngăn body scroll */
+        }
+
+        .wrapper {
+            display: flex;
+            height: 100vh; /* 🔥 Chiều cao full màn hình */
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #0f172a, #0b1b32);
+            color: white;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+        }
+
+        .sidebar.collapsed {
+            width: 80px;
+        }
+
+        /* ===== LOGO ===== */
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+        }
+
+        .logo-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: #2563eb;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon i {
+            color: white;
+            font-size: 20px;
+        }
+
+        .logo span {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .toggle-btn {
+            cursor: pointer;
+            font-size: 22px;
+        }
+
+        .sidebar.collapsed .logo-left {
+            display: none;
+        }
+
+        .sidebar.collapsed .logo {
+            justify-content: center;
+            padding: 18px 0;
+        }
+
+        /* ===== MENU ===== */
+        .menu {
+            flex: 1;
+            margin-top: 10px;
+            overflow-y: auto;
+        }
+
+        .menu a {
+            color: #cbd5e1;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            margin: 6px 10px;
+            border-radius: 12px;
+            transition: 0.2s;
+        }
+
+        .menu a i {
+            font-size: 18px;
+        }
+
+        .menu a span {
+            margin-left: 12px;
+        }
+
+        .menu a:hover,
+        .menu a.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .sidebar.collapsed .menu a {
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .menu a span {
+            display: none;
+        }
+
+        /* ===== LOGOUT ===== */
+        .logout {
+            padding: 15px;
+        }
+
+        .logout a {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 12px;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .logout a:hover {
+            background: #1e293b;
+        }
+
+        .sidebar.collapsed .logout a {
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .logout span {
+            display: none;
+        }
+
+        /* ===== CONTENT ===== */
+        .content {
+            margin-left: 260px; /* 🔥 Đẩy content qua phải */
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto; /* 🔥 Scroll chỉ ở đây */
+            height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        /* Khi thu gọn */
+        .sidebar.collapsed ~ .content {
+            margin-left: 80px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar" class="sidebar">
+
+        <div class="logo">
+            <div class="logo-left">
+                <div class="logo-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <span>Quản lý ca trực</span>
+            </div>
+            <i class="bi bi-list toggle-btn" onclick="toggleSidebar()"></i>
+        </div>
+
+        <div class="menu">
+
+            <a href="{% url 'thongbao' %}"
+               class="{% if request.resolver_match.url_name == 'thongbao' %}active{% endif %}">
+                <i class="bi bi-grid"></i>
+                <span>Thông báo</span>
+            </a>
+
+            {% if request.user.vai_tro == "ADMIN" or request.user.vai_tro == "MANAGER" %}
+            <a href="{% url 'quanlyca' %}"
+               class="{% if request.resolver_match.url_name == 'quanlyca' %}active{% endif %}">
+                <i class="bi bi-calendar3"></i>
+                <span>Quản lý ca</span>
+            </a>
+
+            <a href="{% url 'phanca' %}"
+               class="{% if request.resolver_match.url_name == 'phanca' %}active{% endif %}">
+                <i class="bi bi-clock-history"></i>
+                <span>Phân ca</span>
+            </a>
+
+            <a href="{% url 'duyet_yeu_cau' %}"
+               class="{% if request.resolver_match.url_name == 'duyet_yeu_cau' %}active{% endif %}">
+                <i class="bi bi-check2-square"></i>
+                <span>Duyệt yêu cầu</span>
+            </a>
+
+            <a href="{% url 'nguoidung' %}"
+               class="{% if request.resolver_match.url_name == 'nguoidung' %}active{% endif %}">
+                <i class="bi bi-people"></i>
+                <span>Người dùng</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.vai_tro == "ADMIN" %}
+            <a href="{% url 'coso' %}"
+               class="{% if request.resolver_match.url_name == 'coso' %}active{% endif %}">
+                <i class="bi bi-building"></i>
+                <span>Quản lý cơ sở</span>
+            </a>
+
+            {% endif %}
+
+            {% if request.user.vai_tro == "STAFF" %}
+            <a href="{% url 'yeu_cau_cua_toi' %}"
+                class="{% if request.resolver_match.url_name == 'yeu_cau_cua_toi' %}active{% endif %}">
+                <i class="bi bi-send"></i>
+                <span>Yêu cầu của tôi</span>
+            </a>
+            
+            <a href="{% url 'lich_cua_toi' %}" 
+                class="{% if request.resolver_match.url_name == 'lich_cua_toi' %}active{% endif %}">
+                <i class="bi bi-calendar-week"></i>
+                <span>Lịch của tôi</span>
+            </a>
+            {% endif %}
+            
+            <a href="{% url 'hoso' %}"
+               class="{% if request.resolver_match.url_name == 'hoso' %}active{% endif %}">
+                <i class="bi bi-person"></i>
+                <span>Hồ sơ</span>
+            </a>
+
+        </div>
+
+        <div class="logout">
+            <a href="{% url 'logout' %}">
+                <i class="bi bi-box-arrow-right"></i>
+                <span class="ms-2">Đăng xuất</span>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        sidebar.classList.toggle("collapsed");
+
+        // Lưu trạng thái vào localStorage
+        if (sidebar.classList.contains("collapsed")) {
+            localStorage.setItem("sidebarState", "collapsed");
+        } else {
+            localStorage.setItem("sidebarState", "expanded");
+        }
+    }
+
+    // Khi load trang → kiểm tra trạng thái đã lưu
+    document.addEventListener("DOMContentLoaded", function () {
+        const sidebar = document.getElementById("sidebar");
+        const savedState = localStorage.getItem("sidebarState");
+
+        if (savedState === "collapsed") {
+            sidebar.classList.add("collapsed");
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Lịch của tôi{% endblock %}
+
+{% block content %}
+
+<style>
+.week-nav{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+.week-nav-left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.week-grid{
+    display:flex;
+    gap:18px;
+    margin-bottom:30px;
+}
+.day-card{
+    flex:1;
+    background:white;
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.05);
+    text-align:center;
+}
+.day-card.today{
+    border:2px solid red;
+    background:#fff5f5;
+}
+.shift-box{
+    margin-top:12px;
+    padding:10px;
+    border-radius:12px;
+    font-weight:500;
+    background:#eef2ff;
+}
+.shift-off{
+    background:#f1f5f9;
+    color:#64748b;
+}
+.stats{
+    display:flex;
+    gap:20px;
+}
+.stat-card{
+    flex:1;
+    background:white;
+    border-radius:20px;
+    padding:22px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.05);
+}
+.stat-number{
+    font-size:34px;
+    font-weight:700;
+}
+</style>
+
+<div class="page-header mb-4">
+    <h2>Lịch của tôi</h2>
+    <p>
+        Tuần từ {{ start_date|date:"d/m/Y" }} - {{ end_date|date:"d/m/Y" }}
+    </p>
+</div>
+
+<form method="get" class="week-nav">
+    <div class="week-nav-left">
+
+        <a href="?week={{ prev_week }}" class="btn btn-light">←</a>
+
+        <input type="week" name="week" value="{{ week }}" class="form-control" style="width:260px;">
+
+        <button class="btn btn-primary">Xem</button>
+
+        <a href="?week={{ next_week }}" class="btn btn-light">→</a>
+
+    </div>
+</form>
+
+<div class="week-grid">
+
+{% for day, ca_list in lich_map.items %}
+    <div class="day-card {% if day == today %}today{% endif %}">
+
+        <strong>
+            {% if day|date:"w" == "1" %}Thứ 2
+            {% elif day|date:"w" == "2" %}Thứ 3
+            {% elif day|date:"w" == "3" %}Thứ 4
+            {% elif day|date:"w" == "4" %}Thứ 5
+            {% elif day|date:"w" == "5" %}Thứ 6
+            {% elif day|date:"w" == "6" %}Thứ 7
+            {% else %}Chủ nhật
+            {% endif %}
+        </strong>
+
+        <div class="text-muted">{{ day|date:"d/m" }}</div>
+
+        {% if ca_list %}
+            {% for pc in ca_list %}
+                <div class="shift-box">
+                    {{ pc.ca.ten_ca }}<br>
+                    <small>
+                        {{ pc.ca.gio_bat_dau }} - {{ pc.ca.gio_ket_thuc }}
+                    </small>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="shift-box shift-off">Nghỉ</div>
+        {% endif %}
+
+    </div>
+{% endfor %}
+
+</div>
+
+<div class="stats">
+
+    <div class="stat-card">
+        <div>Ca tuần này</div>
+        <div class="stat-number">{{ total_shift }}</div>
+    </div>
+
+    <div class="stat-card">
+        <div>Tổng giờ</div>
+        <div class="stat-number">{{ total_hours }}h</div>
+    </div>
+
+    <div class="stat-card">
+        <div>Ngày nghỉ</div>
+        <div class="stat-number">{{ off_days }}</div>
+    </div>
+
+</div>
+
+{% endblock %}

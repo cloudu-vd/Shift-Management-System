@@ -1,0 +1,1039 @@
+{% extends "base.html" %}
+{% load custom_tags %}
+{% block title %}Phân ca{% endblock %}
+
+{% block content %}
+
+<style>
+.modal-content{
+border-radius:16px;
+border:none;
+overflow:hidden;
+}
+
+.modal-header{
+border-bottom:none;
+padding-bottom:0;
+}
+
+.modal-body{
+padding-top:10px;
+}
+
+.modal{
+backdrop-filter: blur(3px);
+}
+.page-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:25px;
+}
+
+.schedule-card{
+background:white;
+border-radius:18px;
+padding:25px;
+box-shadow:0 5px 20px rgba(0,0,0,0.05);
+}
+
+th,td{
+text-align:center;
+vertical-align:middle!important;
+}
+
+.employee-name{
+text-align:left;
+font-weight:600;
+}
+
+.shift-cell{
+height:60px;
+cursor:pointer;
+}
+
+.shift-cell:hover{
+background:#f8fafc;
+}
+
+.shift-box{
+padding:5px 12px;
+border-radius:12px;
+font-size:12px;
+font-weight:500;
+display:inline-block;
+margin:2px;
+color:#fff;
+}
+
+/* màu theo index */
+.ca-1{ background:#22c55e; }
+.ca-2{ background:#3b82f6; }
+.ca-3{ background:#f59e0b; }
+.ca-4{ background:#ef4444; }
+.ca-5{ background:#8b5cf6; }
+.ca-6{ background:#14b8a6; }
+
+.empty{
+color:#9ca3af;
+font-size:12px;
+}
+
+</style>
+
+
+<div class="page-header">
+
+<div>
+<h2>Phân ca</h2>
+<p class="text-muted">Quản lý lịch trực nhân viên</p>
+</div>
+
+<div class="d-flex gap-2">
+
+<button class="btn btn-primary"
+data-bs-toggle="modal"
+data-bs-target="#phanCaTuanModal">
+
+Phân ca tuần
+
+</button>
+<button class="btn btn-warning"
+data-bs-toggle="modal"
+data-bs-target="#suaCaHangLoatModal">
+
+Sửa ca hàng loạt
+
+</button>
+
+<button class="btn btn-outline-secondary"
+data-bs-toggle="modal"
+data-bs-target="#copyModal">
+Copy tuần trước
+</button>
+
+
+</div>
+
+</div>
+
+
+<div class="schedule-card">
+<div class="mb-3">
+
+<b>Ca của cơ sở:</b>
+
+<div class="d-flex flex-wrap gap-2 mt-2">
+
+{% for ca in ca_list %}
+<span class="shift-box ca-{{forloop.counter}}">
+    {{ca.ten_ca}} ({{ca.gio_bat_dau}} - {{ca.gio_ket_thuc}})
+</span>
+{% endfor %}
+
+</div>
+
+</div>
+<div class="d-flex justify-content-between mb-4">
+
+{% if request.user.vai_tro == "ADMIN" %}
+
+<form method="GET">
+
+<input type="hidden" name="week" id="weekHidden" value="{{week_value}}">
+
+<select name="coso"
+class="form-select"
+onchange="this.form.submit()">
+
+{% for cs in coso_list %}
+
+<option value="{{cs.id}}"
+{% if coso_id == cs.id %}selected{% endif %}>
+
+{{cs.ten_co_so}}
+
+</option>
+
+{% endfor %}
+
+</select>
+
+</form>
+
+{% else %}
+
+<div>
+<strong>Cơ sở:</strong>
+{{request.user.co_so.ten_co_so}}
+</div>
+
+{% endif %}
+
+
+<div class="d-flex gap-2">
+
+<a class="btn btn-outline-secondary"
+href="?week={{week_prev}}&coso={{coso_id}}">
+←
+</a>
+
+<input
+type="week"
+class="form-control"
+style="width:180px"
+value="{{week_value}}"
+onchange="location='?week='+this.value+'&coso={{coso_id}}'"
+>
+
+<a class="btn btn-outline-secondary"
+href="?week={{week_next}}&coso={{coso_id}}">
+→
+</a>
+
+</div>
+
+</div>
+
+
+<table class="table table-bordered">
+
+<thead class="table-light">
+
+<tr>
+
+<th>Nhân viên</th>
+
+{% for day in days %}
+
+<th>
+
+{{day|date:"D"}}
+<br>
+{{day|date:"d/m"}}
+
+</th>
+
+{% endfor %}
+
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for nv in nhan_vien %}
+
+<tr>
+
+<td class="employee-name">
+
+{{nv.ho_ten}}
+<br>
+<small class="text-muted">
+{{nv.co_so.ten_co_so}}
+</small>
+
+</td>
+
+{% for day in days %}
+
+<td
+class="shift-cell"
+data-bs-toggle="modal"
+data-bs-target="#shiftModal"
+data-nv="{{nv.id}}"
+data-day="{{day|date:'Y-m-d'}}"
+data-ca="{% for pc in phan_ca %}{% if pc.nhan_vien_id == nv.id and pc.ngay_truc|date:'Y-m-d' == day|date:'Y-m-d' %}{{pc.ca.id}} {% endif %}{% endfor %}"
+>
+
+{% for pc in phan_ca %}
+
+{% if pc.nhan_vien_id == nv.id and pc.ngay_truc|date:"Y-m-d" == day|date:"Y-m-d" %}
+
+<span class="shift-box ca-{{ ca_map|get_item:pc.ca.id }}">
+    {{pc.ca.ten_ca}}
+</span>
+
+{% endif %}
+
+{% endfor %}
+
+</td>
+
+{% endfor %}
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+
+<div class="modal fade" id="copyModal">
+<div class="modal-dialog">
+<div class="modal-content">
+
+<div class="modal-body">
+
+<input type="hidden" id="copy_week" value="{{week_value}}">
+<input type="hidden" id="copy_coso" value="{{coso_id}}">
+
+<label class="mb-2">Chọn kiểu copy</label>
+
+<div class="form-check">
+<input class="form-check-input" type="radio" name="mode" value="replace" checked>
+<label class="form-check-label">
+Ghi đè (xóa tuần hiện tại)
+</label>
+</div>
+
+<div class="form-check">
+<input class="form-check-input" type="radio" name="mode" value="add">
+<label class="form-check-label">
+Thêm vào (giữ dữ liệu cũ)
+</label>
+</div>
+
+<div class="alert alert-warning mt-3">
+⚠ Ghi đè sẽ xóa toàn bộ ca tuần hiện tại
+</div>
+
+<button onclick="copyTuanTruoc()" class="btn btn-primary w-100 mt-2">
+Thực hiện
+</button>
+
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+<!-- MODAL SỬA CA -->
+
+<div class="modal fade" id="shiftModal">
+
+<div class="modal-dialog">
+
+<div class="modal-content">
+
+<form method="POST" action="{% url 'sua_ca' %}" onsubmit="handleSuaCa(event)">
+<input type="hidden" name="week" value="{{week_value}}">
+<input type="hidden" name="coso" value="{{coso_id}}">
+{% csrf_token %}
+
+<div class="modal-header">
+
+<h5 class="modal-title">Sửa ca</h5>
+
+<button class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<input type="hidden" name="nhan_vien" id="modalNhanVien">
+
+<input type="hidden" name="ngay" id="modalNgay">
+
+
+{% for ca in ca_list %}
+
+<div class="form-check mb-2">
+
+<input
+class="form-check-input"
+type="checkbox"
+name="ca"
+value="{{ca.id}}"
+>
+
+<label class="form-check-label">
+
+{{ca.ten_ca}}
+({{ca.gio_bat_dau}} - {{ca.gio_ket_thuc}})
+
+</label>
+
+</div>
+
+{% endfor %}
+
+<button class="btn btn-primary w-100 mt-3">
+Lưu
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- MODAL PHÂN CA TUẦN -->
+
+<div class="modal fade" id="phanCaTuanModal">
+
+<div class="modal-dialog modal-lg">
+
+<div class="modal-content">
+
+<form id="formPhanCa" method="POST">
+<input type="hidden" name="week" value="{{week_value}}">
+<input type="hidden" name="coso" value="{{coso_id}}">
+{% csrf_token %}
+
+<div class="modal-header">
+
+<h5 class="modal-title">Phân ca tuần</h5>
+
+<button class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<input type="hidden"
+name="start_date"
+value="{{days.0|date:'Y-m-d'}}">
+
+<hr>
+
+<label class="mb-2">Chọn ngày trong tuần</label>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+
+<button type="button" id="btnAllDays" class="btn btn-sm btn-outline-primary">
+Cả tuần
+</button>
+
+{% for day in days %}
+
+<label>
+<input type="checkbox" name="days" value="{{day|date:'Y-m-d'}}">
+{{day|date:"D"}}
+</label>
+
+{% endfor %}
+
+</div>
+
+<label class="mb-2">Chọn ca</label>
+
+{% for ca in ca_list %}
+
+<div class="form-check">
+
+<input
+class="form-check-input"
+type="checkbox"
+name="ca"
+value="{{ca.id}}"
+>
+
+<label class="form-check-label">
+
+{{ca.ten_ca}}
+
+</label>
+
+
+</div>
+
+{% endfor %}
+
+<hr>
+<input 
+type="text"
+id="searchNhanVien"
+class="form-control mb-2"
+placeholder="Tìm nhân viên..."
+>
+<label class="mb-2">Nhân viên</label>
+<select id="filterNhanVien" class="form-select mb-2">
+<option value="all">Tất cả</option>
+<option value="assigned">Đã có ca</option>
+<option value="empty">Chưa có ca</option>
+</select>
+<div style="max-height:200px;overflow:auto">
+
+{% for nv in nhan_vien %}
+
+<div class="form-check nhanvien-item mb-1"
+data-name="{{nv.ho_ten|lower}}"
+data-has-ca="{% if nv.id in nhan_vien_co_ca %}1{% else %}0{% endif %}"
+data-lich='[
+{% for pc in phan_ca %}
+{% if pc.nhan_vien_id == nv.id %}
+{"day":"{{pc.ngay_truc|date:'Y-m-d'}}","ca":"{{pc.ca.id}}"}{% if not forloop.last %},{% endif %}
+{% endif %}
+{% endfor %}
+]'>
+
+<input
+class="form-check-input"
+type="checkbox"
+name="nhan_vien"
+value="{{nv.id}}"
+>
+
+<label class="form-check-label">
+
+{{nv.ho_ten}}
+
+</label>
+
+</div>
+
+{% endfor %}
+
+</div>
+<div id="errorBox" class="mt-3 p-2 rounded" style="background:#fff1f2;"></div>
+
+<button type="submit" class="btn btn-primary w-100 mt-3">
+    Phân ca
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- MODAL SỬA CA HÀNG LOẠT -->
+
+<div class="modal fade" id="suaCaHangLoatModal">
+
+<div class="modal-dialog modal-lg">
+
+<div class="modal-content">
+
+<form method="POST" action="{% url 'sua_ca_hang_loat' %}">
+<input type="hidden" name="week" value="{{week_value}}">
+<input type="hidden" name="coso" value="{{coso_id}}">
+{% csrf_token %}
+
+<div class="modal-header">
+
+<h5 class="modal-title">Sửa ca hàng loạt</h5>
+
+<button class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+<label>Chọn tuần</label>
+<input 
+type="week"
+name="week_input"
+class="form-control mb-3"
+value="{{week_value}}"
+>
+<label class="mb-2">Chọn ngày trong tuần</label>
+<button type="button" id="btnAllDaysEdit" class="btn btn-sm btn-outline-primary">
+Cả tuần
+</button>
+<div id="dayContainer" class="d-flex flex-wrap gap-2 mb-3">
+
+<button type="button" id="btnAllDaysEdit" class="btn btn-sm btn-outline-primary">
+Cả tuần
+</button>
+
+<div id="dayContainer"></div>
+</div>
+
+
+<label>Chọn ca</label>
+
+<div class="alert alert-warning">
+⚠ Chọn ca = ghi đè ca cũ<br>
+⚠ Không chọn ca = xóa toàn bộ ca của ngày đã chọn
+</div>
+
+{% for ca in ca_list %}
+
+<div class="form-check">
+
+<input
+class="form-check-input"
+type="checkbox"
+name="ca"
+value="{{ca.id}}"
+>
+
+<label class="form-check-label">
+{{ca.ten_ca}} ({{ca.gio_bat_dau}} - {{ca.gio_ket_thuc}})
+</label>
+
+</div>
+
+{% endfor %}
+
+<hr>
+
+<input 
+type="text"
+id="searchNhanVienEdit"
+class="form-control mb-2"
+placeholder="Tìm nhân viên..."
+>
+
+<button type="button" id="selectAllNV" class="btn btn-sm btn-outline-primary mb-2">
+Chọn tất cả
+</button>
+
+<label>Nhân viên</label>
+
+<div style="max-height:200px;overflow:auto">
+
+{% for nv in nhan_vien %}
+
+<div class="form-check nv-edit-item"
+data-name="{{nv.ho_ten|lower}}">
+
+<input
+class="form-check-input"
+type="checkbox"
+name="nhan_vien"
+value="{{nv.id}}"
+>
+
+<label class="form-check-label">
+{{nv.ho_ten}}
+</label>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+<button type="button" class="btn btn-warning w-100 mt-3" onclick="submitSuaCa()">
+Cập nhật
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+// ===== modal sửa ca =====
+var modal=document.getElementById('shiftModal')
+
+modal.addEventListener('show.bs.modal',function(event){
+
+var button=event.relatedTarget
+
+var nv = button.getAttribute('data-nv')
+var day = button.getAttribute('data-day')
+var caList = button.getAttribute('data-ca')
+
+document.getElementById("modalNhanVien").value = nv
+document.getElementById("modalNgay").value = day
+
+// reset
+document.querySelectorAll('#shiftModal input[name="ca"]').forEach(cb=>{
+    cb.checked = false
+})
+
+// tick lại
+if(caList){
+    let arr = caList.trim().split(" ")
+    document.querySelectorAll('#shiftModal input[name="ca"]').forEach(cb=>{
+        if(arr.includes(cb.value)){
+            cb.checked = true
+        }
+    })
+}
+
+})
+
+
+// ===== filter nhân viên =====
+document.addEventListener("DOMContentLoaded",function(){
+
+let filter=document.getElementById("filterNhanVien")
+
+if(filter){
+
+filter.addEventListener("change",function(){
+
+let val=this.value
+
+document.querySelectorAll(".nhanvien-item").forEach(item=>{
+
+let has=item.getAttribute("data-has-ca")
+
+if(val=="all"){
+item.style.display="block"
+}
+else if(val=="assigned"){
+item.style.display = has=="1" ? "block":"none"
+}
+else{
+item.style.display = has=="1" ? "none":"block"
+}
+
+})
+
+})
+
+}
+
+})
+
+
+var modalPhanCa = document.getElementById('phanCaTuanModal')
+
+modalPhanCa.addEventListener('show.bs.modal', function () {
+
+    clearError()
+
+    // reset ngày
+    document.querySelectorAll('input[name="days"]').forEach(cb=>{
+        cb.checked = false
+    })
+
+    // reset ca
+    document.querySelectorAll('#phanCaTuanModal input[name="ca"]').forEach(cb=>{
+        cb.checked = false
+    })
+
+    // reset nhân viên
+    document.querySelectorAll('input[name="nhan_vien"]').forEach(cb=>{
+        cb.checked = false
+    })
+
+})
+// ===== search nhân viên =====
+document.addEventListener("DOMContentLoaded",function(){
+
+let search = document.getElementById("searchNhanVien")
+
+if(search){
+
+search.addEventListener("keyup", function(){
+
+let keyword = this.value.toLowerCase()
+
+document.querySelectorAll(".nhanvien-item").forEach(item=>{
+
+let name = item.getAttribute("data-name")
+
+item.style.display = name.includes(keyword) ? "block" : "none"
+
+})
+
+})
+
+}
+
+})
+
+
+document.getElementById("formPhanCa").addEventListener("submit", function(e){
+
+e.preventDefault()
+
+clearError()
+
+let formData = new FormData(this)
+
+// ===== VALIDATE =====
+let errors = []
+
+let days = formData.getAll("days")
+let ca = formData.getAll("ca")
+let nv = formData.getAll("nhan_vien")
+
+if(days.length === 0){
+    errors.push("Chưa chọn ngày")
+}
+
+if(ca.length === 0){
+    errors.push("Chưa chọn ca")
+}
+
+if(nv.length === 0){
+    errors.push("Chưa chọn nhân viên")
+}
+
+// 🔴 nếu có lỗi → KHÔNG gọi API
+if(errors.length > 0){
+    showError(errors)
+    return
+}
+
+fetch("{% url 'phan_ca_tuan' %}", {
+    method: "POST",
+    body: formData
+})
+.then(res => res.json())
+.then(data => {
+
+    if(data.status === "error"){
+
+        showError(data.message)
+
+    }else{
+
+        location.reload() // thành công thì reload
+
+    }
+
+})
+
+})
+
+function showError(messages){
+
+let box = document.getElementById("errorBox")
+
+if(typeof messages === "string"){
+    messages = [messages]
+}
+
+box.innerHTML = `
+<div class="alert alert-danger mb-0">
+<b>⚠ Có lỗi xảy ra:</b>
+<ul class="mb-0 mt-2">
+${messages.map(m => `<li>${m}</li>`).join("")}
+</ul>
+</div>
+`
+
+box.scrollIntoView({behavior:"smooth"})
+
+}
+function clearError(){
+document.getElementById("errorBox").innerHTML = ""
+}
+document.addEventListener("click", function(e){
+
+if(e.target && e.target.id === "btnAllDays"){
+
+    let allDays = document.querySelectorAll('#phanCaTuanModal input[name="days"]')
+
+    let allChecked = [...allDays].every(cb => cb.checked)
+
+    allDays.forEach(cb=>{
+        cb.checked = !allChecked
+    })
+
+}
+
+})
+function updateLich(nvId, ngay, caList){
+
+let item = document.querySelector(
+    `.nhanvien-item input[value="${nvId}"]`
+)?.closest(".nhanvien-item")
+
+if(!item) return
+
+let lich = item.getAttribute("data-lich")
+
+try{
+    lich = JSON.parse(lich)
+}catch{
+    lich = []
+}
+
+// xoá ca cũ trong ngày
+lich = lich.filter(x => x.day !== ngay)
+
+// thêm ca mới
+caList.forEach(ca => {
+    lich.push({day: ngay, ca: ca})
+})
+
+item.setAttribute("data-lich", JSON.stringify(lich))
+
+}
+function handleSuaCa(e){
+
+let nv = document.getElementById("modalNhanVien").value
+let ngay = document.getElementById("modalNgay").value
+
+let caChecked = []
+
+document.querySelectorAll('#shiftModal input[name="ca"]:checked').forEach(cb=>{
+    caChecked.push(cb.value)
+})
+
+// cập nhật realtime trước khi submit
+updateLich(nv, ngay, caChecked)
+
+// cho submit tiếp
+return true
+}
+function copyTuanTruoc(){
+
+    let week = document.getElementById("copy_week").value
+    let coso = document.getElementById("copy_coso").value
+
+    let mode = document.querySelector('input[name="mode"]:checked')?.value
+
+    if(!coso){
+        alert("Chưa chọn cơ sở")
+        return
+    }
+
+    let url = `/copy-tuan-truoc/?week=${week}&coso=${coso}&mode=${mode}`
+
+    window.location.href = url
+}
+document.addEventListener("click", function(e){
+
+if(e.target && e.target.id === "btnAllDaysEdit"){
+
+    let all = document.querySelectorAll('#suaCaHangLoatModal input[name="days"]')
+
+    let checked = [...all].every(cb => cb.checked)
+
+    all.forEach(cb => cb.checked = !checked)
+
+}
+
+})
+document.querySelector('input[name="week_input"]')?.addEventListener("change", function(){
+    renderDaysFromWeek(this.value)
+})
+document.getElementById("searchNhanVienEdit")?.addEventListener("keyup", function(){
+
+let keyword = this.value.toLowerCase()
+
+document.querySelectorAll(".nv-edit-item").forEach(item=>{
+
+let name = item.getAttribute("data-name")
+
+item.style.display = name.includes(keyword) ? "block" : "none"
+
+})
+
+})
+
+function submitSuaCa(){
+
+if(confirm("Bạn có chắc muốn sửa ca?")){
+
+    document.querySelector('#suaCaHangLoatModal form').submit()
+
+}
+
+}
+document.getElementById("selectAllNV")?.addEventListener("click", function(){
+
+let all = document.querySelectorAll('#suaCaHangLoatModal input[name="nhan_vien"]')
+
+let checked = [...all].every(cb => cb.checked)
+
+all.forEach(cb => cb.checked = !checked)
+
+})
+function submitSuaCa(){
+
+let days = document.querySelectorAll('#suaCaHangLoatModal input[name="days"]:checked')
+let nv = document.querySelectorAll('#suaCaHangLoatModal input[name="nhan_vien"]:checked')
+
+if(days.length === 0){
+    alert("Chưa chọn ngày")
+    return
+}
+
+if(nv.length === 0){
+    alert("Chưa chọn nhân viên")
+    return
+}
+
+if(confirm("Bạn có chắc muốn sửa ca?")){
+    document.querySelector('#suaCaHangLoatModal form').submit()
+}
+
+}
+function renderDaysFromWeek(weekStr){
+
+    let container = document.getElementById("dayContainer")
+    container.innerHTML = ""
+
+    if(!weekStr) return
+
+    let [year, week] = weekStr.split("-W")
+    year = parseInt(year)
+    week = parseInt(week)
+
+    // tính ngày đầu tuần (ISO)
+    let simple = new Date(year, 0, 1 + (week - 1) * 7)
+    let dow = simple.getDay()
+    let ISOweekStart = simple
+
+    if (dow <= 4)
+        ISOweekStart.setDate(simple.getDate() - simple.getDay() + 1)
+    else
+        ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay())
+
+    let daysName = ["T2","T3","T4","T5","T6","T7","CN"]
+
+    for(let i=0;i<7;i++){
+
+        let d = new Date(ISOweekStart)
+        d.setDate(ISOweekStart.getDate() + i)
+
+        let yyyy = d.getFullYear()
+        let mm = String(d.getMonth()+1).padStart(2,'0')
+        let dd = String(d.getDate()).padStart(2,'0')
+
+        let value = `${yyyy}-${mm}-${dd}`
+
+        container.innerHTML += `
+        <label>
+            <input type="checkbox" name="days" value="${value}">
+            ${daysName[i]} ${dd}/${mm}
+        </label>
+        `
+    }
+}
+var modalEdit = document.getElementById('suaCaHangLoatModal')
+
+modalEdit.addEventListener('show.bs.modal', function () {
+
+    let weekInput = document.querySelector('input[name="week_input"]')
+
+    renderDaysFromWeek(weekInput.value)
+
+})
+</script>
+{% if messages %}
+<script>
+{% for m in messages %}
+alert("{{m}}")
+{% endfor %}
+</script>
+{% endif %}
+
+
+{% endblock %}

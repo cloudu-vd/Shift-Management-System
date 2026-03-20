@@ -1,0 +1,467 @@
+{% extends 'base.html' %}
+{% block title %}Thông Báo{% endblock %}
+
+{% block content %}
+
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+<h2>Thông Báo</h2>
+
+{% if request.user.vai_tro == "ADMIN" or request.user.vai_tro == "MANAGER" %}
+<button class="btn btn-primary"
+data-bs-toggle="modal"
+data-bs-target="#postModal">
+
+<i class="bi bi-plus-lg"></i> Đăng bài
+</button>
+{% endif %}
+
+</div>
+
+
+<!-- DANH SÁCH THÔNG BÁO -->
+
+<div class="row">
+
+{% for tb in thongbao_page %}
+
+<div class="col-12 mb-3">
+
+<div class="card shadow-sm h-100 thongbao-card"
+onclick="showDetail(
+'{{tb.tieu_de|escapejs}}',
+'{{tb.noi_dung|escapejs}}',
+'{% if tb.co_so %}{{tb.co_so.ten_co_so}}{% else %}Tất cả cơ sở{% endif %}',
+'{{tb.created_at|date:"d/m/Y H:i"}}'
+)">
+
+<div class="card-body d-flex justify-content-between align-items-start">
+
+<div style="max-width:85%">
+
+<h5 class="card-title mb-1">
+{{tb.tieu_de}}
+</h5>
+
+<p class="text-muted small mb-2">
+{{tb.created_at|date:"d/m/Y H:i"}}
+</p>
+
+<p class="card-text mb-0">
+{{tb.noi_dung|truncatechars:180}}
+</p>
+
+</div>
+
+<div class="text-end">
+{% if request.user.vai_tro == "ADMIN" or request.user == tb.nguoi_tao %}
+
+<button class="btn btn-sm btn-warning"
+onclick="event.stopPropagation();editThongBao('{{tb.id}}','{{tb.tieu_de}}','{{tb.noi_dung|escapejs}}')">
+
+Sửa
+</button>
+
+<a href="/thongbao/delete/{{tb.id}}/"
+class="btn btn-sm btn-danger"
+onclick="event.stopPropagation();return confirm('Xóa thông báo?')">
+
+Xóa
+</a>
+
+{% endif %}
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+
+<!-- PHÂN TRANG -->
+
+<nav>
+
+<ul class="pagination justify-content-center">
+
+{% if thongbao_page.has_previous %}
+
+<li class="page-item">
+
+<a class="page-link"
+href="?page={{thongbao_page.previous_page_number}}">
+
+Trước
+
+</a>
+
+</li>
+
+{% endif %}
+
+{% for num in thongbao_page.paginator.page_range %}
+
+<li class="page-item {% if thongbao_page.number == num %}active{% endif %}">
+
+<a class="page-link" href="?page={{num}}">
+{{num}}
+</a>
+
+</li>
+
+{% endfor %}
+
+{% if thongbao_page.has_next %}
+
+<li class="page-item">
+
+<a class="page-link"
+href="?page={{thongbao_page.next_page_number}}">
+
+Sau
+
+</a>
+
+</li>
+
+{% endif %}
+
+</ul>
+
+</nav>
+
+
+
+<!-- POPUP ĐĂNG BÀI -->
+
+<div class="modal fade" id="postModal">
+
+<div class="modal-dialog modal-lg modal-dialog-centered">
+
+<div class="modal-content">
+
+<form method="POST" action="/thongbao/add/" onsubmit="sessionStorage.removeItem('success_shown')">
+
+{% csrf_token %}
+
+<div class="modal-header">
+
+<h5 class="modal-title">Đăng thông báo</h5>
+
+<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<div class="mb-3">
+
+<label class="form-label">Cơ sở</label>
+
+{% if request.user.vai_tro == "ADMIN" %}
+
+<select name="co_so" class="form-select">
+
+<option value="all">
+Tất cả cơ sở
+</option>
+
+{% for cs in coso_list %}
+<option value="{{cs.id}}">
+{{cs.ten_co_so}}
+</option>
+{% endfor %}
+
+</select>
+
+{% else %}
+
+<input type="text"
+class="form-control"
+value="{{request.user.co_so.ten_co_so}}"
+disabled>
+
+<input type="hidden"
+name="co_so"
+value="{{request.user.co_so.id}}">
+
+{% endif %}
+
+</div>
+
+
+<div class="mb-3">
+
+<label class="form-label">Tiêu đề</label>
+
+<input type="text"
+name="tieu_de"
+class="form-control"
+required>
+
+</div>
+
+
+<div class="mb-3">
+
+<label class="form-label">Nội dung</label>
+
+<textarea name="noi_dung"
+class="form-control"
+rows="5"
+required></textarea>
+
+</div>
+
+</div>
+
+<div class="modal-footer">
+
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+Hủy
+</button>
+
+<button class="btn btn-primary">
+Đăng bài
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- POPUP XEM CHI TIẾT -->
+
+<div class="modal fade" id="detailModal">
+
+<div class="modal-dialog modal-lg modal-dialog-centered">
+
+<div class="modal-content">
+
+<div class="modal-header">
+
+<h5 class="modal-title" id="detailTitle"></h5>
+
+<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<p class="text-muted mb-2" id="detailInfo"></p>
+
+<div id="detailContent"
+class="detail-scroll"></div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- POPUP SỬA -->
+
+<div class="modal fade" id="editModal">
+
+<div class="modal-dialog modal-lg modal-dialog-centered">
+
+<div class="modal-content">
+
+<form method="POST" action="/thongbao/edit/" onsubmit="sessionStorage.removeItem('success_shown')">
+
+{% csrf_token %}
+
+<input type="hidden" name="id" id="editId">
+
+<div class="modal-header">
+
+<h5 class="modal-title">Sửa thông báo</h5>
+
+<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body">
+
+<div class="mb-3">
+
+<label class="form-label">Tiêu đề</label>
+
+<input type="text"
+name="tieu_de"
+id="editTitle"
+class="form-control">
+
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">Nội dung</label>
+
+<textarea name="noi_dung"
+id="editContent"
+class="form-control"
+rows="5"></textarea>
+
+</div>
+
+</div>
+
+<div class="modal-footer">
+
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+Hủy
+</button>
+
+<button class="btn btn-primary">
+
+Cập nhật
+
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- POPUP SUCCESS -->
+
+<div class="modal fade" id="successModal">
+
+<div class="modal-dialog modal-dialog-centered">
+
+<div class="modal-content">
+
+<div class="modal-header bg-success text-white">
+
+<h5 class="modal-title">Thành công</h5>
+
+<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+</div>
+
+<div class="modal-body text-center">
+
+<i class="bi bi-check-circle text-success"
+style="font-size:50px"></i>
+
+<p class="mt-3">
+Thao tác thành công
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+function showDetail(title,content,coso,time){
+
+document.getElementById("detailTitle").innerText=title
+
+document.getElementById("detailInfo").innerText=
+coso+" • "+time
+
+document.getElementById("detailContent").innerText=content
+
+new bootstrap.Modal(
+document.getElementById("detailModal")
+).show()
+
+}
+
+
+function editThongBao(id,title,content){
+
+document.getElementById("editId").value=id
+document.getElementById("editTitle").value=title
+document.getElementById("editContent").value=content
+
+new bootstrap.Modal(
+document.getElementById("editModal")
+).show()
+
+}
+
+
+
+</script>
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const params = new URLSearchParams(window.location.search)
+
+    if (params.get("success") === "1") {
+
+        const modal = new bootstrap.Modal(
+            document.getElementById("successModal")
+        )
+
+        modal.show()
+
+        // Xóa success khỏi URL
+        window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+        )
+
+    }
+
+})
+
+</script>
+
+
+<style>
+
+.thongbao-card{
+cursor:pointer;
+transition:0.2s;
+}
+
+.thongbao-card:hover{
+transform:scale(1.02);
+}
+
+.detail-scroll{
+max-height:400px;
+overflow-y:auto;
+white-space:pre-line;
+}
+
+</style>
+
+{% endblock %}
