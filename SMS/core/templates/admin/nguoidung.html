@@ -433,7 +433,7 @@ Thêm </button>
 
 <i class="bi bi-check-circle text-success" style="font-size:50px"></i>
 
-<p class="mt-3">Thêm người dùng thành công</p>
+<p class="mt-3">Thao tác thành công</p>
 
 </div>
 
@@ -577,14 +577,16 @@ document.getElementById("edit_email").value=email
 document.getElementById("edit_role").value=role
 document.getElementById("edit_coso").value=coso
 
-document.getElementById("editForm").action="/nguoidung/edit/"+id+"/"+window.location.search
+document.getElementById("editForm").action="/nguoidung/edit/"+id+"/"+ getCurrentQuery()
 
 }
-
+function getCurrentQuery(){
+    return window.location.search
+}
 function confirmDelete(id){
 
 if(confirm("Xác nhận xóa người dùng?")){
-window.location="/nguoidung/delete/"+id+"/"+window.location.search
+window.location = "/nguoidung/delete/" + id + "/" + getCurrentQuery()
 }
 
 }
@@ -592,7 +594,7 @@ window.location="/nguoidung/delete/"+id+"/"+window.location.search
 function confirmLock(id){
 
 if(confirm("Khóa hoặc mở khóa tài khoản?")){
-window.location="/nguoidung/lock/"+id+"/"+window.location.search
+window.location = "/nguoidung/lock/" + id + "/" + getCurrentQuery()
 }
 
 }
@@ -622,7 +624,7 @@ window.location.href=url
 function confirmReset(id){
 
 if(confirm("Reset mật khẩu về 123456?")){
-window.location="/nguoidung/reset/"+id+"/"+window.location.search
+window.location = "/nguoidung/reset/" + id + "/" + getCurrentQuery()
 }
 
 }
@@ -638,8 +640,14 @@ modal.show()
 }
 
 if(urlParams.get("success")){
-let successModal=new bootstrap.Modal(document.getElementById("successModal"))
-successModal.show()
+    let successModal = new bootstrap.Modal(document.getElementById("successModal"))
+    successModal.show()
+
+    // 🔥 chỉ xóa success, giữ lại page + filter
+    urlParams.delete("success")
+
+    const newUrl = window.location.pathname + "?" + urlParams.toString()
+    window.history.replaceState({}, document.title, newUrl)
 }
 
 })

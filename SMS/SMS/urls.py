@@ -21,7 +21,7 @@ urlpatterns = [
 
     path('ho-so/', hoso, name='hoso'),
     path("ho-so/update/", update_profile,name="update_profile"),
-    path("ho-so/password/",change_password,name="update_profile"),
+    path("ho-so/password/",change_password,name="change_password"),
     
     path("thongbao/", thongbao, name="thongbao"),
     path("thongbao/add/", add_thongbao, name="add_thongbao"),
@@ -40,11 +40,17 @@ urlpatterns = [
     path('sua-ca-hang-loat/', sua_ca_hang_loat, name='sua_ca_hang_loat'),
 
     path('admin/', admin.site.urls),
-    path('', login_view, name='login'),
+    path('login/', login_view, name='login'),
+    path('', login_view), 
 
     path('logout/', logout_view, name='logout'),
     path('forgot-password/', forgot_password, name='forgot_password'),
     path('forgot-password/done/', forgot_password_done, name='forgot_password_done'),
+    path(
+    'reset/<uidb64>/<token>/',
+        self_reset_password,
+        name='self_reset_password'
+    ),
 
     path("yeu-cau-cua-toi/", yeu_cau_cua_toi, name="yeu_cau_cua_toi"),
     path("gui-doi-ca/", gui_doi_ca, name="gui_doi_ca"),

@@ -1,659 +1,705 @@
-    {% extends "base.html" %}
-    {% block title %}Yêu cầu của tôi{% endblock %}
-
-    {% block content %}
-    <style>
-    .badge {
-    font-size: 13px;
-    }
-
-    .btn-danger {
-        transition: 0.2s;
-    }
-
-    .btn-danger:hover {
-        transform: scale(1.05);
-    }
-    .container {
-        max-width: 1100px;
-    }
-
-    .card {
-        border-radius: 16px !important;
-    }
-
-    .nav-pills .nav-link {
-        padding: 6px 18px;
-    }
-
-    .modal-body {
-        padding-top: 10px;
-    }
-    </style>
-    <style>
-    .card {
-        border-radius: 18px !important;
-        transition: all 0.2s ease;
-    }
-
-    .card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-    }
-
-    .modal-content {
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
-
-    textarea {
-        resize: none;
-    }
-    </style>
-    <h2 class="fw-bold">Yêu cầu của tôi</h2>
-    <p>Quản lý yêu cầu đổi ca và nghỉ ca của bạn</p>
-
-    <!-- ================= THỐNG KÊ ================= -->
-
-
-
-    <div class="row mb-4">
-
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-1">Yêu cầu đổi ca</p>
-                    <h3 class="fw-bold mb-0">{{ count_doi_ca }}</h3>
-                </div>
-                <div class="bg-primary text-white p-3 rounded-3">
-                    <i class="bi bi-arrow-repeat fs-4"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-1">Yêu cầu nghỉ ca</p>
-                    <h3 class="fw-bold mb-0">{{ count_nghi_ca }}</h3>
-                </div>
-                <div class="bg-primary text-white p-3 rounded-3">
-                    <i class="bi bi-cup-hot fs-4"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-1">Chờ xử lý</p>
-                    <h3 class="fw-bold mb-0">{{ count_cho }}</h3>
-                </div>
-                <div class="bg-primary text-white p-3 rounded-3">
-                    <i class="bi bi-clock fs-4"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-    </div>
-
-    <!-- ================= TAB + BUTTON ================= -->
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-
-    <ul class="nav nav-pills bg-light p-1 rounded-pill">
-        <li class="nav-item">
-            <button class="nav-link active rounded-pill"
-                    data-bs-toggle="pill"
-                    data-bs-target="#swap"
-                    onclick="setActiveButton('swap')">
-                <i class="bi bi-arrow-repeat"></i> Đổi ca
-            </button>
-        </li>
-
-        <li class="nav-item">
-            <button class="nav-link rounded-pill"
-                    data-bs-toggle="pill"
-                    data-bs-target="#leave"
-                    onclick="setActiveButton('leave')">
-                <i class="bi bi-cup-hot"></i> Nghỉ ca
-            </button>
-        </li>
-    </ul>
-
-    <button id="actionButton"
-            class="btn btn-primary rounded-pill px-4"
-            data-bs-toggle="modal"
-            data-bs-target="#swapModal">
-        <i class="bi bi-plus-lg"></i> Gửi yêu cầu đổi ca
-    </button>
-
-    </div>
-
-    <div class="tab-content">
-
-    <!-- ================= ĐỔI CA ================= -->
-
-    <div class="tab-pane fade show active" id="swap">
-    <div class="card shadow-sm border-0 rounded-4 p-4">
-
-        <div class="row">
-
-            <!-- ================= CỘT 1: ĐÃ GỬI ================= -->
-            <div class="col-md-6 border-end">
-                <h5 class="fw-bold mb-3 text-primary">Bạn đã gửi</h5>
-
-                {% for yc in doi_ca_gui %}
-                <div class="card bg-light border-0 rounded-4 p-3 mb-3">
-
-                    <div class="d-flex justify-content-between">
-                        <strong>#{{ yc.id }}</strong>
-                        <span class="badge
-                            {% if yc.trang_thai == 'CHO_NGUOI_NHAN' %}bg-warning text-dark
-                            {% elif yc.trang_thai == 'CHO_ADMIN' %}bg-info text-dark
-                            {% elif yc.trang_thai == 'DA_DUYET' %}bg-success
-                            {% else %}bg-danger{% endif %}">
-                            {{ yc.get_trang_thai_display }}
-                        </span>
-                    </div>
-
-                    <small class="text-muted">{{ yc.ngay_gui }}</small>
-
-                    <div class="mt-2">
-                        <div><b>Ca:</b> {{ yc.phan_ca.ca.ten_ca }}</div>
-                        <div><b>Ngày:</b> {{ yc.phan_ca.ngay_truc }}</div>
-                        <div><b>Đổi với:</b> {{ yc.nguoi_doi.ho_ten }}</div>
-                    </div>
-
-                    {% if yc.trang_thai == "CHO_NGUOI_NHAN" %}
-                    <div class="text-end mt-2">
-                        <a href="/huy-doi-ca/{{ yc.id }}/"
-                        class="btn btn-sm btn-outline-danger">
-                            Hủy
-                        </a>
-                    </div>
-                    {% endif %}
-
-                </div>
-                {% empty %}
-                <p class="text-muted">Không có</p>
-                {% endfor %}
-            </div>
-
-
-            <!-- ================= CỘT 2: NHẬN ĐƯỢC ================= -->
-            <div class="col-md-6">
-                <h5 class="fw-bold mb-3 text-success">Bạn nhận được</h5>
-
-                {% for yc in doi_ca_nhan %}
-                <div class="card bg-light border-0 rounded-4 p-3 mb-3">
-
-                    <div class="d-flex justify-content-between">
-                        <strong>#{{ yc.id }}</strong>
-                        <span class="badge
-                            {% if yc.trang_thai == 'CHO_NGUOI_NHAN' %}bg-warning text-dark
-                            {% elif yc.trang_thai == 'CHO_ADMIN' %}bg-info text-dark
-                            {% elif yc.trang_thai == 'DA_DUYET' %}bg-success
-                            {% else %}bg-danger{% endif %}">
-                            {{ yc.get_trang_thai_display }}
-                        </span>
-                    </div>
-
-                    <small class="text-muted">{{ yc.ngay_gui }}</small>
-
-                    <div class="mt-2">
-                        <div><b>Từ:</b> {{ yc.nguoi_xin.ho_ten }}</div>
-                        <div><b>Ca:</b> {{ yc.phan_ca.ca.ten_ca }}</div>
-                        <div><b>Ngày:</b> {{ yc.phan_ca.ngay_truc }}</div>
-                    </div>
-
-                    {% if yc.trang_thai == "CHO_NGUOI_NHAN" %}
-                    <div class="text-end mt-2">
-                        <a href="/chap-nhan-tu-nguoi-nhan/{{ yc.id }}/"
-                        class="btn btn-success btn-sm">
-                            ✔
-                        </a>
-                        <a href="/tu-choi-tu-nguoi-nhan/{{ yc.id }}/"
-                        class="btn btn-danger btn-sm">
-                            ✖
-                        </a>
-                    </div>
-                    {% endif %}
-
-                </div>
-                {% empty %}
-                <p class="text-muted">Không có</p>
-                {% endfor %}
-            </div>
-
-        </div>
-
-    </div>
-    </div>
-
-    <!-- ================= NGHỈ CA ================= -->
-
-    <div class="tab-pane fade" id="leave">
-        <div class="card shadow-sm border-0 rounded-4 p-4">
-            <h5 class="fw-bold mb-4">Danh sách đơn xin nghỉ ca</h5>
-
-        {% for yc in nghi_ca_list %}
-        <div class="card bg-light border-0 rounded-4 p-4 mb-3">
-
-            <div class="d-flex justify-content-between">
-                <div>
-                    <h5>Đơn nghỉ #{{ yc.id }}</h5>
-                    <small>{{ yc.ngay_gui }}</small>
-                </div>
-
-                <span class="badge px-3 py-2 rounded-pill d-inline-flex align-items-center gap-1
-                    {% if yc.trang_thai == 'CHO_DUYET' %}bg-warning text-dark
-                    {% elif yc.trang_thai == 'CHAP_NHAN' %}bg-success
-                    {% else %}bg-danger{% endif %}">
-                    
-                    <i class="bi 
-                        {% if yc.trang_thai == 'CHO_DUYET' %}bi-hourglass
-                        {% elif yc.trang_thai == 'CHAP_NHAN' %}bi-check-circle
-                        {% else %}bi-x-circle{% endif %}">
-                    </i>
-
-                    {{ yc.get_trang_thai_display }}
-                </span>
-            </div>
-
-            <div class="mt-4">
-                <p class="fw-semibold">
-                    {{ yc.phan_ca.ca.ten_ca }} - {{ yc.phan_ca.ngay_truc }}
-                </p>
-            </div>
-
-            <div class="bg-white rounded-4 p-3 mt-4">
-                {{ yc.ly_do }}
-            </div>
-            {% if yc.nhan_vien == request.user and yc.trang_thai == "CHO_DUYET" %}
-            <div class="text-end mt-3">
-                <a href="/huy-nghi-ca/{{ yc.id }}/"
-                    onclick="localStorage.setItem('activeTab','leave'); return confirm('Bạn có chắc muốn hủy đơn này?')">
-                    Hủy yêu cầu
-                </a>
-            </div>
-            {% endif %}
-
-        </div>
-        {% empty %}
-        <p>Không có đơn nghỉ</p>
-        {% endfor %}
-    </div>
-
-    </div>
-
-    </div>
-
-    <!-- ================= MODAL ĐỔI CA ================= -->
-    <div class="modal fade" id="swapModal">
-    <div class="modal-dialog">
-        <div class="modal-content p-2">
-
-        <div class="modal-header border-0">
-            <h5 class="fw-bold">Gửi yêu cầu đổi ca</h5>
-            <button class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-
-        <form method="POST" action="{% url 'gui_doi_ca' %}"
-            onsubmit="localStorage.setItem('activeTab','swap')">
-        {% csrf_token %}
-
-        <div class="modal-body">
-
-            <!-- CHỌN NGÀY -->
-            <div class="mb-3">
-                <label class="fw-semibold">Chọn ngày</label>
-                <input type="date" id="ngay" class="form-control">
-            </div>
-
-            <!-- CA HIỆN TẠI -->
-            <div class="mb-3">
-                <label class="fw-semibold">Ca của bạn</label>
-                <select name="phan_ca" id="ca_hien_tai" class="form-select" required>
-                    <option value="">-- Chọn ngày trước --</option>
-                </select>
-            </div>
-
-            <!-- CA MUỐN ĐỔI -->
-            <div class="mb-3">
-                <label class="fw-semibold">Ca muốn đổi</label>
-                <select name="ca_muon_doi" id="ca_muon_doi" class="form-select" required>
-                    <option value="">-- Chọn ngày trước --</option>
-                </select>
-            </div>
-
-            <!-- NGƯỜI TRONG CA -->
-            <div class="mb-3">
-                <label class="fw-semibold">Người đổi</label>
-                <select name="nguoi_doi" id="nguoi_doi" class="form-select" required>
-                    <option value="">-- Chọn ca muốn đổi --</option>
-                </select>
-            </div>
-
-            <!-- LÝ DO -->
-            <div class="mb-3">
-                <label class="fw-semibold">Lý do</label>
-                <textarea name="ly_do" class="form-control" required></textarea>
-            </div>
-
-        </div>
-
-        <div class="modal-footer border-0">
-            <button class="btn btn-primary w-100">Gửi yêu cầu</button>
-        </div>
-
-        </form>
-
-        </div>
-    </div>
-    </div>
-
-    <!-- ================= MODAL NGHỈ ================= -->
-
-    <form method="POST" action="{% url 'gui_nghi_ca' %}" 
-        onsubmit="localStorage.setItem('activeTab','leave')">
-    {% csrf_token %}
-
-    <div class="modal fade" id="leaveModal">
-    <div class="modal-dialog">
-    <div class="modal-content rounded-4">
-
-    <div class="modal-header">
-        <h5 class="modal-title">Gửi đơn nghỉ</h5>
-        <button class="btn-close" data-bs-dismiss="modal"></button>
-    </div>
-
-    <div class="modal-body">
-
-        <!-- CHỌN KIỂU -->
-        <div class="mb-3">
-            <label class="fw-semibold">Loại nghỉ</label><br>
-            <input type="radio" name="type" value="ca" checked onclick="toggleType()"> Nghỉ theo ca
-            <input type="radio" name="type" value="ngay" class="ms-3" onclick="toggleType()"> Nghỉ theo ngày
-        </div>
-
-        <!-- ================= NGHỈ THEO CA ================= -->
-        <div id="ca_section">
-
-            <!-- CHỌN NGÀY -->
-            <div class="mb-3">
-                <label>Chọn ngày</label>
-                <input type="date" id="ngay_nghi_ca" class="form-control">
-            </div>
-
-            <!-- CHỌN CA -->
-            <div class="mb-3">
-                <label>Chọn ca</label>
-                <select name="phan_ca" id="select_ca" class="form-select">
-                    <option value="">-- Chọn ngày trước --</option>
-                </select>
-            </div>
-
-        </div>
-
-        <!-- ================= NGHỈ THEO NGÀY ================= -->
-        <div id="ngay_section" style="display:none;">
-            <div class="mb-3">
-                <label>Từ ngày</label>
-                <input type="date" name="tu_ngay" id="tu_ngay" class="form-control">
-            </div>
-
-            <div class="mb-3">
-                <label>Đến ngày</label>
-                <input type="date" name="den_ngay" id="den_ngay" class="form-control">
-            </div>
-
-            <small class="text-muted">Tối đa 3 ngày</small>
-        </div>
-
-        <!-- LÝ DO -->
-        <div class="mb-3">
-            <label>Lý do nghỉ</label>
-            <textarea name="ly_do" class="form-control" required></textarea>
-        </div>
-
-    </div>
-
-    <div class="modal-footer">
-        <button class="btn btn-primary w-100">Gửi đơn</button>
-    </div>
-
-    </div>
-    </div>
-    </div>
-    </form>
-    <script>
-    const currentUserId = {{ request.user.id }};
-
-    const allCa = [
-    {% for pc in danh_sach_ca %}
-    {
-        id: {{ pc.id }},
-        ca_id: {{ pc.ca.id }},   // 🔥 thêm dòng này
-        ngay: "{{ pc.ngay_truc|date:'Y-m-d' }}",
-        ten: "{{ pc.ca.ten_ca }} ({{ pc.ca.gio_bat_dau }} - {{ pc.ca.gio_ket_thuc }})",
-        nhan_vien: {{ pc.nhan_vien.id }},
-        ten_nv: "{{ pc.nhan_vien.ho_ten }}"
-    },
-    {% endfor %}
-    ];
-    </script>
-    <script>
-    function setActiveButton(type){
-        const btn = document.getElementById("actionButton");
-
-        localStorage.setItem("activeTab", type); // 🔥 lưu tab
-
-        if(type === "swap"){
-            btn.innerHTML = '<i class="bi bi-plus-lg"></i> Gửi yêu cầu đổi ca';
-            btn.setAttribute("data-bs-target","#swapModal");
-        }else{
-            btn.innerHTML = '<i class="bi bi-plus-lg"></i> Gửi đơn xin nghỉ';
-            btn.setAttribute("data-bs-target","#leaveModal");
-        }
-    }
-    </script>
-    <script>
-    const ngayInput = document.getElementById("ngay");
-    const caHienTai = document.getElementById("ca_hien_tai");
-    const caMuonDoi = document.getElementById("ca_muon_doi");
-    const nguoiDoi = document.getElementById("nguoi_doi");
-
-    ngayInput.addEventListener("change", function(){
-        const selectedDate = this.value;
-
-        // 🔹 CA CỦA MÌNH
-        const myCa = allCa.filter(c => 
-            c.ngay === selectedDate && 
-            c.nhan_vien === currentUserId
-        );
-
-        caHienTai.innerHTML = "";
-
-        if(myCa.length === 0){
-            caHienTai.innerHTML = `<option>Không có ca</option>`;
-        } else {
-            myCa.forEach(c => {
-                caHienTai.innerHTML += `<option value="${c.id}">${c.ten}</option>`;
-            });
-        }
-
-        // 🔹 CA CỦA NGƯỜI KHÁC
-        const otherCa = allCa.filter(c => 
-            c.ngay === selectedDate && 
-            c.nhan_vien !== currentUserId
-        );
-
-        // 🔥 loại trùng theo ca_id
-        const uniqueCaMap = {};
-        otherCa.forEach(c => {
-            if (!uniqueCaMap[c.ca_id]) {
-                uniqueCaMap[c.ca_id] = c;
-            }
-        });
-
-        const uniqueCa = Object.values(uniqueCaMap);
-
-        caMuonDoi.innerHTML = "";
-
-        // 🔥 thêm option mặc định
-        caMuonDoi.innerHTML = `<option value="">-- Chọn ca muốn đổi --</option>`;
-
-        if(uniqueCa.length === 0){
-            caMuonDoi.innerHTML = `<option value="">Không có ca để đổi</option>`;
-        } else {
-            uniqueCa.forEach(c => {
-                caMuonDoi.innerHTML += `
-                    <option value="${c.id}">
-                        ${c.ten}
-                    </option>`;
-            });
-        }
-
-        nguoiDoi.innerHTML = `<option value="">-- Chọn ca muốn đổi --</option>`;
-    });
-
-
-    // 🔥 CHỌN CA → HIỆN NGƯỜI
-    caMuonDoi.addEventListener("change", function(){
-        const caId = parseInt(this.value);
-
-        const selectedCa = allCa.find(c => c.id === caId);
-
-        if(!selectedCa){
-            nguoiDoi.innerHTML = `<option value="">Không có người</option>`;
-            return;
-        }
-
-        const list = allCa.filter(c => 
-            c.ca_id === selectedCa.ca_id &&
-            c.ngay === selectedCa.ngay &&
-            c.nhan_vien !== currentUserId
-        );
-
-        nguoiDoi.innerHTML = "";
-
-        if(list.length === 0){
-            nguoiDoi.innerHTML = `<option value="">Không có người</option>`;
-        } else {
-            list.forEach(c => {
-                nguoiDoi.innerHTML += `
-                    <option value="${c.nhan_vien}">
-                        ${c.ten_nv}
-                    </option>
-                `;
-            });
-        }
-    });
-    </script>
-    <script>
-    // 🔥 NGÀY NGHỈ THEO CA → LOAD CA
-    const ngayCa = document.getElementById("ngay_nghi_ca");
-    const selectCa = document.getElementById("select_ca");
-
-    if(ngayCa){
-        ngayCa.addEventListener("change", function(){
-            const selectedDate = this.value;
-
-            const myCa = allCa.filter(c => 
-                c.ngay === selectedDate && 
-                c.nhan_vien === currentUserId
-            );
-
-            selectCa.innerHTML = "";
-
-            if(myCa.length === 0){
-                selectCa.innerHTML = `<option value="">Không có ca</option>`;
-            } else {
-                myCa.forEach(c => {
-                    selectCa.innerHTML += `<option value="${c.id}">${c.ten}</option>`;
-                });
-            }
-        });
-    }
-    document.getElementById("tu_ngay").addEventListener("change", function(){
-        const tu = this.value;
-        if(!tu) return;
-
-        const maxDate = new Date(tu);
-        maxDate.setDate(maxDate.getDate() + 2);
-
-        const maxStr = maxDate.toISOString().split("T")[0];
-        document.getElementById("den_ngay").max = maxStr;
-    });
-    // 🔥 VALIDATE NGÀY
-    const formNghi = document.querySelector("form[action*='gui_nghi_ca']");
-
-    if(formNghi){
-        formNghi.addEventListener("submit", function(e){
-            const type = document.querySelector('input[name="type"]:checked').value;
-
-            if(type === "ngay"){
-                const tuValue = document.getElementById("tu_ngay").value;
-                const denValue = document.getElementById("den_ngay").value;
-
-                if(!tuValue || !denValue){
-                    alert("Chọn đầy đủ ngày");
-                    e.preventDefault();
-                    return;
-                }
-
-                const tu = new Date(tuValue);
-                const den = new Date(denValue);
-
-            const diff = (den - tu) / (1000 * 60 * 60 * 24) + 1;
-
-            if(diff <= 0){
-                alert("Ngày không hợp lệ");
-                e.preventDefault();
-                return;
-            }
-
-            if(diff > 3){
-                alert("Chỉ được nghỉ tối đa 3 ngày");
-                e.preventDefault();
-                return;
-            }
-        }
-
-        if(type === "ca"){
-            if(!selectCa.value){
-                alert("Vui lòng chọn ca");
-                e.preventDefault();
-            }
-        }
-    });
+{% extends "base.html" %}
+{% block title %}Yêu cầu của tôi{% endblock %}
+
+{% block content %}
+<style>
+.badge {
+font-size: 13px;
 }
-    document.addEventListener("DOMContentLoaded", function () {
-        const activeTab = localStorage.getItem("activeTab") || "swap";
 
-        const triggerEl = document.querySelector(`[data-bs-target="#${activeTab}"]`);
+.btn-danger {
+transition: 0.2s;
+}
 
-        if (triggerEl) {
-            const tab = new bootstrap.Tab(triggerEl);
-            tab.show();
-        }
+.btn-danger:hover {
+transform: scale(1.05);
+}
+.container {
+max-width: 1100px;
+}
 
-        setActiveButton(activeTab);
-    });
-    function toggleType(){
-        const type = document.querySelector('input[name="type"]:checked').value;
+.card {
+border-radius: 16px !important;
+}
 
-        document.getElementById("ca_section").style.display = (type === "ca") ? "block" : "none";
-        document.getElementById("ngay_section").style.display = (type === "ngay") ? "block" : "none";
-    }
-    </script>
-    
-    {% endblock %}
+.nav-pills .nav-link {
+padding: 6px 18px;
+}
+
+.modal-body {
+padding-top: 10px;
+}
+</style>
+<style>
+.card {
+border-radius: 18px !important;
+transition: all 0.2s ease;
+}
+
+.card:hover {
+transform: translateY(-3px);
+box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+.modal-content {
+border-radius: 16px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+textarea {
+resize: none;
+}
+</style>
+<h2 class="fw-bold">Yêu cầu của tôi</h2>
+<p>Quản lý yêu cầu đổi ca và nghỉ ca của bạn</p>
+
+<!-- ================= THỐNG KÊ ================= -->
+
+
+
+<div class="row mb-4">
+
+<div class="col-md-4">
+<div class="card shadow-sm border-0 rounded-4">
+<div class="card-body d-flex justify-content-between align-items-center">
+<div>
+<p class="text-muted mb-1">Yêu cầu đổi ca</p>
+<h3 class="fw-bold mb-0">{{ count_doi_ca }}</h3>
+</div>
+<div class="bg-primary text-white p-3 rounded-3">
+<i class="bi bi-arrow-repeat fs-4"></i>
+</div>
+</div>
+</div>
+</div>
+
+<div class="col-md-4">
+<div class="card shadow-sm border-0 rounded-4">
+<div class="card-body d-flex justify-content-between align-items-center">
+<div>
+<p class="text-muted mb-1">Yêu cầu nghỉ ca</p>
+<h3 class="fw-bold mb-0">{{ count_nghi_ca }}</h3>
+</div>
+<div class="bg-primary text-white p-3 rounded-3">
+<i class="bi bi-cup-hot fs-4"></i>
+</div>
+</div>
+</div>
+</div>
+
+<div class="col-md-4">
+<div class="card shadow-sm border-0 rounded-4">
+<div class="card-body d-flex justify-content-between align-items-center">
+<div>
+<p class="text-muted mb-1">Chờ xử lý</p>
+<h3 class="fw-bold mb-0">{{ count_cho }}</h3>
+</div>
+<div class="bg-primary text-white p-3 rounded-3">
+<i class="bi bi-clock fs-4"></i>
+</div>
+</div>
+</div>
+</div>
+
+
+</div>
+
+<!-- ================= TAB + BUTTON ================= -->
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+<ul class="nav nav-pills bg-light p-1 rounded-pill">
+<li class="nav-item">
+<button class="nav-link active rounded-pill"
+data-bs-toggle="pill"
+data-bs-target="#swap"
+onclick="setActiveButton('swap')">
+<i class="bi bi-arrow-repeat"></i> Đổi ca
+</button>
+</li>
+
+<li class="nav-item">
+<button class="nav-link rounded-pill"
+data-bs-toggle="pill"
+data-bs-target="#leave"
+onclick="setActiveButton('leave')">
+<i class="bi bi-cup-hot"></i> Nghỉ ca
+</button>
+</li>
+</ul>
+
+<button id="actionButton"
+class="btn btn-primary rounded-pill px-4"
+data-bs-toggle="modal"
+data-bs-target="#swapModal">
+<i class="bi bi-plus-lg"></i> Gửi yêu cầu đổi ca
+</button>
+
+</div>
+
+<div class="tab-content">
+
+<!-- ================= ĐỔI CA ================= -->
+
+<div class="tab-pane fade show active" id="swap">
+<div class="card shadow-sm border-0 rounded-4 p-4">
+
+<div class="row">
+
+<!-- ================= CỘT 1: ĐÃ GỬI ================= -->
+<div class="col-md-6 border-end">
+<h5 class="fw-bold mb-3 text-primary">Bạn đã gửi</h5>
+
+{% for yc in doi_ca_gui %}
+<div class="card bg-light border-0 rounded-4 p-3 mb-3">
+
+<div class="d-flex justify-content-between">
+<strong>#{{ yc.id }}</strong>
+<span class="badge
+{% if yc.trang_thai == 'CHO_NGUOI_NHAN' %}bg-warning text-dark
+{% elif yc.trang_thai == 'CHO_ADMIN' %}bg-info text-dark
+{% elif yc.trang_thai == 'DA_DUYET' %}bg-success
+{% elif yc.trang_thai == 'DA_DUYET' %}bg-success
+{% else %}bg-danger{% endif %}">
+{{ yc.get_trang_thai_display }}
+</span>
+</div>
+
+<small class="text-muted">{{ yc.ngay_gui }}</small>
+
+<div class="mt-2">
+<div>
+<b>Đổi:</b> 
+{{ yc.phan_ca.ca.ten_ca }} ({{ yc.phan_ca.ngay_truc }})
+→ 
+{{ yc.ca_muon_doi.ca.ten_ca }} ({{ yc.ca_muon_doi.ngay_truc }})
+</div>
+
+<div><b>Với:</b> {{ yc.nguoi_doi.ho_ten }}</div>
+</div>
+
+{% if yc.trang_thai == "CHO_NGUOI_NHAN" %}
+<div class="text-end mt-2">
+<a href="/huy-doi-ca/{{ yc.id }}/"
+class="btn btn-sm btn-outline-danger">
+Hủy
+</a>
+</div>
+{% endif %}
+
+</div>
+{% empty %}
+<p class="text-muted">Không có</p>
+{% endfor %}
+</div>
+
+
+<!-- ================= CỘT 2: NHẬN ĐƯỢC ================= -->
+<div class="col-md-6">
+<h5 class="fw-bold mb-3 text-success">Bạn nhận được</h5>
+
+{% for yc in doi_ca_nhan %}
+<div class="card bg-light border-0 rounded-4 p-3 mb-3">
+
+<div class="d-flex justify-content-between">
+<strong>#{{ yc.id }}</strong>
+<span class="badge
+{% if yc.trang_thai == 'CHO_NGUOI_NHAN' %}bg-warning text-dark
+{% elif yc.trang_thai == 'CHO_ADMIN' %}bg-info text-dark
+{% elif yc.trang_thai == 'DA_DUYET' %}bg-success
+{% else %}bg-danger{% endif %}">
+{{ yc.get_trang_thai_display }}
+</span>
+</div>
+
+<small class="text-muted">{{ yc.ngay_gui }}</small>
+
+<div class="mt-2">
+<div><b>Từ:</b> {{ yc.nguoi_xin.ho_ten }}</div>
+
+<div>
+<b>Đổi:</b> 
+{{ yc.phan_ca.ca.ten_ca }} ({{ yc.phan_ca.ngay_truc }})
+→ 
+{{ yc.ca_muon_doi.ca.ten_ca }} ({{ yc.ca_muon_doi.ngay_truc }})
+</div>
+</div>
+
+{% if yc.trang_thai == "CHO_NGUOI_NHAN" %}
+<div class="text-end mt-2">
+<a href="/chap-nhan-tu-nguoi-nhan/{{ yc.id }}/"
+class="btn btn-success btn-sm">
+✔
+</a>
+<a href="/tu-choi-tu-nguoi-nhan/{{ yc.id }}/"
+class="btn btn-danger btn-sm">
+✖
+</a>
+</div>
+{% endif %}
+
+</div>
+{% empty %}
+<p class="text-muted">Không có</p>
+{% endfor %}
+</div>
+
+</div>
+
+</div>
+</div>
+
+<!-- ================= NGHỈ CA ================= -->
+
+<div class="tab-pane fade" id="leave">
+<div class="card shadow-sm border-0 rounded-4 p-4">
+<h5 class="fw-bold mb-4">Danh sách đơn xin nghỉ ca</h5>
+
+{% for yc in nghi_ca_list %}
+<div class="card bg-light border-0 rounded-4 p-4 mb-3">
+
+<div class="d-flex justify-content-between">
+<div>
+<h5>Đơn nghỉ #{{ yc.id }}</h5>
+<small>{{ yc.ngay_gui }}</small>
+</div>
+
+<span class="badge px-3 py-2 rounded-pill d-inline-flex align-items-center gap-1
+{% if yc.trang_thai == 'CHO_DUYET' %}bg-warning text-dark
+{% elif yc.trang_thai == 'CHAP_NHAN' %}bg-success
+{% elif yc.trang_thai == 'DA_HUY' %}bg-secondary
+{% else %}bg-danger{% endif %}">
+
+<i class="bi 
+{% if yc.trang_thai == 'CHO_DUYET' %}bi-hourglass
+{% elif yc.trang_thai == 'CHAP_NHAN' %}bi-check-circle
+{% else %}bi-x-circle{% endif %}">
+</i>
+
+{{ yc.get_trang_thai_display }}
+</span>
+</div>
+
+<div class="mt-4">
+<p class="fw-semibold">
+{% if yc.ngay_ca %}
+<p><b>Ca:</b> {{ yc.ten_ca }} - {{ yc.ngay_ca }}</p>
+{% else %}
+<p><b>Ca:</b> {{ yc.phan_ca.ca.ten_ca }} - {{ yc.phan_ca.ngay_truc }}</p>
+{% endif %}
+</p>
+</div>
+
+<div class="bg-white rounded-4 p-3 mt-4">
+{{ yc.ly_do }}
+</div>
+{% if yc.nhan_vien == request.user and yc.trang_thai == "CHO_DUYET" %}
+<div class="text-end mt-3">
+<a href="/huy-nghi-ca/{{ yc.id }}/"
+onclick="localStorage.setItem('activeTab','leave'); return confirm('Bạn có chắc muốn hủy đơn này?')">
+Hủy yêu cầu
+</a>
+</div>
+{% endif %}
+
+</div>
+{% empty %}
+<p>Không có đơn nghỉ</p>
+{% endfor %}
+</div>
+
+</div>
+
+</div>
+
+<!-- ================= MODAL ĐỔI CA ================= -->
+<div class="modal fade" id="swapModal">
+<div class="modal-dialog">
+<div class="modal-content p-2">
+
+<div class="modal-header border-0">
+<h5 class="fw-bold">Gửi yêu cầu đổi ca</h5>
+<button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<form method="POST" action="{% url 'gui_doi_ca' %}"
+onsubmit="localStorage.setItem('activeTab','swap')">
+{% csrf_token %}
+
+<div class="modal-body">
+
+<!-- CHỌN NGÀY -->
+<div class="mb-3">
+<label class="fw-semibold">Chọn ngày</label>
+<input type="date" id="ngay" class="form-control" min="{{ min_date|date:'Y-m-d' }}">
+</div>
+
+<!-- CA HIỆN TẠI -->
+<div class="mb-3">
+<label class="fw-semibold">Ca của bạn</label>
+<select name="phan_ca" id="ca_hien_tai" class="form-select" required>
+<option value="">-- Chọn ngày trước --</option>
+</select>
+</div>
+
+<!-- CA MUỐN ĐỔI -->
+<div class="mb-3">
+<label class="fw-semibold">Ca muốn đổi</label>
+<select name="ca_muon_doi" id="ca_muon_doi" class="form-select" required>
+<option value="">-- Chọn ngày trước --</option>
+</select>
+</div>
+
+<!-- NGƯỜI TRONG CA -->
+<div class="mb-3">
+<label class="fw-semibold">Người đổi</label>
+<select name="nguoi_doi" id="nguoi_doi" class="form-select" required>
+<option value="">-- Chọn ca muốn đổi --</option>
+</select>
+</div>
+
+<!-- LÝ DO -->
+<div class="mb-3">
+<label class="fw-semibold">Lý do</label>
+<textarea name="ly_do" class="form-control" required></textarea>
+</div>
+
+</div>
+
+<div class="modal-footer border-0">
+<button class="btn btn-primary w-100">Gửi yêu cầu</button>
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+
+<!-- ================= MODAL NGHỈ ================= -->
+
+<form method="POST" action="{% url 'gui_nghi_ca' %}" 
+onsubmit="localStorage.setItem('activeTab','leave')">
+{% csrf_token %}
+
+<div class="modal fade" id="leaveModal">
+<div class="modal-dialog">
+<div class="modal-content rounded-4">
+
+<div class="modal-header">
+<h5 class="modal-title">Gửi đơn nghỉ</h5>
+<button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+
+<!-- CHỌN KIỂU -->
+<div class="mb-3">
+<label class="fw-semibold">Loại nghỉ</label><br>
+<input type="radio" name="type" value="ca" checked onclick="toggleType()"> Nghỉ theo ca
+<input type="radio" name="type" value="ngay" class="ms-3" onclick="toggleType()"> Nghỉ theo ngày
+</div>
+
+<!-- ================= NGHỈ THEO CA ================= -->
+<div id="ca_section">
+
+<!-- CHỌN NGÀY -->
+<div class="mb-3">
+<label>Chọn ngày</label>
+<input type="date" id="ngay_nghi_ca" class="form-control" min="{{ min_date|date:'Y-m-d' }}">
+</div>
+
+<!-- CHỌN CA -->
+<div class="mb-3">
+<label>Chọn ca</label>
+<select name="phan_ca" id="select_ca" class="form-select">
+<option value="">-- Chọn ngày trước --</option>
+</select>
+</div>
+
+</div>
+
+<!-- ================= NGHỈ THEO NGÀY ================= -->
+<div id="ngay_section" style="display:none;">
+<div class="mb-3">
+<label>Từ ngày</label>
+<input type="date" name="tu_ngay" id="tu_ngay" class="form-control" min="{{ min_date|date:'Y-m-d' }}">
+</div>
+
+<div class="mb-3">
+<label>Đến ngày</label>
+<input type="date" name="den_ngay" id="den_ngay" class="form-control" min="{{ min_date|date:'Y-m-d' }}">
+</div>
+
+<small class="text-muted">Tối đa 3 ngày</small>
+</div>
+
+<!-- LÝ DO -->
+<div class="mb-3">
+<label>Lý do nghỉ</label>
+<textarea name="ly_do" class="form-control" required></textarea>
+</div>
+
+</div>
+
+<div class="modal-footer">
+<button class="btn btn-primary w-100">Gửi đơn</button>
+</div>
+
+</div>
+</div>
+</div>
+</form>
+<script>
+const currentUserId = {{ request.user.id }};
+
+const allCa = [
+{% for pc in danh_sach_ca %}
+{
+id: {{ pc.id }},
+ca_id: {{ pc.ca.id }},   // 🔥 thêm dòng này
+ngay: "{{ pc.ngay_truc|date:'Y-m-d' }}",
+ten: "{{ pc.ca.ten_ca }} ({{ pc.ca.gio_bat_dau }} - {{ pc.ca.gio_ket_thuc }})",
+nhan_vien: {{ pc.nhan_vien.id }},
+ten_nv: "{{ pc.nhan_vien.ho_ten }}"
+},
+{% endfor %}
+];
+</script>
+<script>
+function setActiveButton(type){
+const btn = document.getElementById("actionButton");
+
+localStorage.setItem("activeTab", type); // 🔥 lưu tab
+
+if(type === "swap"){
+btn.innerHTML = '<i class="bi bi-plus-lg"></i> Gửi yêu cầu đổi ca';
+btn.setAttribute("data-bs-target","#swapModal");
+}else{
+btn.innerHTML = '<i class="bi bi-plus-lg"></i> Gửi đơn xin nghỉ';
+btn.setAttribute("data-bs-target","#leaveModal");
+}
+}
+</script>
+<script>
+const ngayInput = document.getElementById("ngay");
+const caHienTai = document.getElementById("ca_hien_tai");
+const caMuonDoi = document.getElementById("ca_muon_doi");
+const nguoiDoi = document.getElementById("nguoi_doi");
+
+let myCaList = []; // 🔥 lưu ca của mình trong ngày
+
+ngayInput.addEventListener("change", function(){
+const selectedDate = this.value;
+
+// ================= CA CỦA MÌNH =================
+myCaList = allCa.filter(c => 
+c.ngay === selectedDate && 
+c.nhan_vien === currentUserId
+);
+
+caHienTai.innerHTML = "";
+
+if(myCaList.length === 0){
+caHienTai.innerHTML = `<option value="">Không có ca</option>`;
+} else {
+myCaList.forEach(c => {
+caHienTai.innerHTML += `<option value="${c.id}">${c.ten}</option>`;
+});
+}
+
+// ================= CA KHÁC (KHÔNG TRÙNG CA MÌNH) =================
+const myCaIds = myCaList.map(c => c.ca_id);
+
+const otherCa = allCa.filter(c => 
+c.ngay === selectedDate &&
+c.nhan_vien !== currentUserId &&
+!myCaIds.includes(c.ca_id) // 🔥 loại ca trùng
+);
+
+// 🔥 loại trùng ca
+const uniqueCaMap = {};
+otherCa.forEach(c => {
+if (!uniqueCaMap[c.ca_id]) {
+uniqueCaMap[c.ca_id] = c;
+}
+});
+
+const uniqueCa = Object.values(uniqueCaMap);
+
+caMuonDoi.innerHTML = `<option value="">-- Chọn ca muốn đổi --</option>`;
+
+if(uniqueCa.length === 0){
+caMuonDoi.innerHTML = `<option value="">Không có ca phù hợp</option>`;
+} else {
+uniqueCa.forEach(c => {
+caMuonDoi.innerHTML += `
+<option value="${c.id}">
+${c.ten}
+</option>`;
+});
+}
+
+nguoiDoi.innerHTML = `<option value="">-- Chọn ca muốn đổi --</option>`;
+});
+
+
+// ================= CHỌN CA → HIỆN NGƯỜI =================
+caMuonDoi.addEventListener("change", function(){
+const caId = parseInt(this.value);
+
+const selectedCa = allCa.find(c => c.id === caId);
+
+if(!selectedCa){
+nguoiDoi.innerHTML = `<option value="">Không có người</option>`;
+return;
+}
+
+// 🔥 CA CỦA MÌNH TRONG NGÀY
+const myCaIds = myCaList.map(c => c.ca_id);
+
+// 🔥 LẤY NGƯỜI CÓ CA MUỐN ĐỔI
+let list = allCa.filter(c => 
+c.ngay === selectedCa.ngay &&
+c.ca_id === selectedCa.ca_id &&
+c.nhan_vien !== currentUserId
+);
+
+// 🔥 LOẠI NGƯỜI BỊ TRÙNG CA VỚI MÌNH
+list = list.filter(c => {
+const userId = c.nhan_vien;
+
+// lấy toàn bộ ca của người này trong ngày
+const userCa = allCa.filter(x =>
+x.ngay === selectedCa.ngay &&
+x.nhan_vien === userId
+);
+
+// nếu người này có bất kỳ ca trùng với ca của mình → loại
+return !userCa.some(x => myCaIds.includes(x.ca_id));
+});
+
+// 🔥 loại trùng người
+const uniqueUserMap = {};
+list.forEach(c => {
+if (!uniqueUserMap[c.nhan_vien]) {
+uniqueUserMap[c.nhan_vien] = c;
+}
+});
+
+const finalList = Object.values(uniqueUserMap);
+
+nguoiDoi.innerHTML = "";
+
+if(finalList.length === 0){
+nguoiDoi.innerHTML = `<option value="">Không có người phù hợp</option>`;
+} else {
+finalList.forEach(c => {
+nguoiDoi.innerHTML += `
+<option value="${c.nhan_vien}">
+${c.ten_nv} (${c.ten})
+</option>
+`;
+});
+}
+});
+</script>
+<script>
+// 🔥 NGÀY NGHỈ THEO CA → LOAD CA
+const ngayCa = document.getElementById("ngay_nghi_ca");
+const selectCa = document.getElementById("select_ca");
+
+if(ngayCa){
+ngayCa.addEventListener("change", function(){
+const selectedDate = this.value;
+
+const myCa = allCa.filter(c => 
+c.ngay === selectedDate && 
+c.nhan_vien === currentUserId
+);
+
+selectCa.innerHTML = "";
+
+if(myCa.length === 0){
+selectCa.innerHTML = `<option value="">Không có ca</option>`;
+} else {
+myCa.forEach(c => {
+selectCa.innerHTML += `<option value="${c.id}">${c.ten}</option>`;
+});
+}
+});
+}
+document.getElementById("tu_ngay").addEventListener("change", function(){
+const tu = this.value;
+if(!tu) return;
+
+const maxDate = new Date(tu);
+maxDate.setDate(maxDate.getDate() + 2);
+
+const maxStr = maxDate.toISOString().split("T")[0];
+document.getElementById("den_ngay").max = maxStr;
+});
+// 🔥 VALIDATE NGÀY
+const formNghi = document.querySelector("form[action*='gui_nghi_ca']");
+
+if(formNghi){
+formNghi.addEventListener("submit", function(e){
+const type = document.querySelector('input[name="type"]:checked').value;
+
+if(type === "ngay"){
+const tuValue = document.getElementById("tu_ngay").value;
+const denValue = document.getElementById("den_ngay").value;
+
+if(!tuValue || !denValue){
+alert("Chọn đầy đủ ngày");
+e.preventDefault();
+return;
+}
+
+const tu = new Date(tuValue);
+const den = new Date(denValue);
+
+const diff = (den - tu) / (1000 * 60 * 60 * 24) + 1;
+
+if(diff <= 0){
+alert("Ngày không hợp lệ");
+e.preventDefault();
+return;
+}
+
+if(diff > 3){
+alert("Chỉ được nghỉ tối đa 3 ngày");
+e.preventDefault();
+return;
+}
+}
+
+if(type === "ca"){
+if(!selectCa.value){
+alert("Vui lòng chọn ca");
+e.preventDefault();
+}
+}
+});
+}
+document.addEventListener("DOMContentLoaded", function () {
+const activeTab = localStorage.getItem("activeTab") || "swap";
+
+const triggerEl = document.querySelector(`[data-bs-target="#${activeTab}"]`);
+
+if (triggerEl) {
+const tab = new bootstrap.Tab(triggerEl);
+tab.show();
+}
+
+setActiveButton(activeTab);
+});
+function toggleType(){
+const type = document.querySelector('input[name="type"]:checked').value;
+
+document.getElementById("ca_section").style.display = (type === "ca") ? "block" : "none";
+document.getElementById("ngay_section").style.display = (type === "ngay") ? "block" : "none";
+}
+</script>
+
+{% endblock %}

@@ -12,7 +12,8 @@ class CoSo(models.Model):
 
 
 class NguoiDung(AbstractUser):
-
+    first_name = None
+    last_name = None
     ROLE_CHOICES = [
         ('ADMIN', 'Admin'),
         ('MANAGER', 'Manager'),
@@ -96,6 +97,7 @@ class XinDoiCa(models.Model):
         ('TU_CHOI', 'Từ chối'),
         ('CHO_ADMIN', 'Chờ admin duyệt'),
         ('DA_DUYET', 'Đã duyệt'),
+        ('DA_HUY', 'Đã hủy'),
     ]
     
     phan_ca = models.ForeignKey(PhanCa, on_delete=models.CASCADE)
@@ -137,6 +139,7 @@ class XinNghiCa(models.Model):
         ("CHO_DUYET", "Chờ duyệt"),
         ("CHAP_NHAN", "Chấp nhận"),
         ("TU_CHOI", "Từ chối"),
+        ('DA_HUY', 'Đã hủy'),
     ]
 
     trang_thai = models.CharField(
@@ -145,10 +148,16 @@ class XinNghiCa(models.Model):
         default="CHO_DUYET"
     )
 
-    phan_ca = models.ForeignKey(PhanCa, on_delete=models.CASCADE)
+    phan_ca = models.ForeignKey(
+        PhanCa,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
     nhan_vien = models.ForeignKey(NguoiDung, on_delete=models.CASCADE)
     ly_do = models.CharField(max_length=255)
-
+    ngay_ca = models.DateField(null=True, blank=True)
+    ten_ca = models.CharField(max_length=100, null=True, blank=True)
     ngay_gui = models.DateTimeField(auto_now_add=True)
     ngay_duyet = models.DateTimeField(null=True, blank=True)
     tu_ngay = models.DateField(null=True, blank=True)

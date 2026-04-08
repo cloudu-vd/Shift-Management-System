@@ -253,7 +253,7 @@
                 <span>Thông báo</span>
             </a>
 
-            {% if request.user.vai_tro == "ADMIN" or request.user.vai_tro == "MANAGER" %}
+            {% if request.user.is_authenticated and request.user.vai_tro == "ADMIN" or request.user.is_authenticated and request.user.vai_tro == "MANAGER" %}
             <a href="{% url 'quanlyca' %}"
                class="{% if request.resolver_match.url_name == 'quanlyca' %}active{% endif %}">
                 <i class="bi bi-calendar3"></i>
@@ -279,7 +279,7 @@
             </a>
             {% endif %}
 
-            {% if request.user.vai_tro == "ADMIN" %}
+            {% if request.user.is_authenticated and request.user.vai_tro == "ADMIN" %}
             <a href="{% url 'coso' %}"
                class="{% if request.resolver_match.url_name == 'coso' %}active{% endif %}">
                 <i class="bi bi-building"></i>
@@ -288,7 +288,7 @@
 
             {% endif %}
 
-            {% if request.user.vai_tro == "STAFF" %}
+            {% if request.user.is_authenticated and request.user.vai_tro == "STAFF" %}
             <a href="{% url 'yeu_cau_cua_toi' %}"
                 class="{% if request.resolver_match.url_name == 'yeu_cau_cua_toi' %}active{% endif %}">
                 <i class="bi bi-send"></i>

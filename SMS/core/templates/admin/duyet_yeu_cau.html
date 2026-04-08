@@ -4,7 +4,6 @@
 {% block content %}
 
 <style>
-/* ===== GIỮ NGUYÊN STYLE CỦA BẠN ===== */
 .stat-card {
     background: white;
     border-radius: 18px;
@@ -174,6 +173,9 @@
         <div class="d-flex justify-content-between">
             <div>
                 <h6>#{{ yc.id }}</h6>
+                <small class="text-muted">
+                    Xử lý: {{ yc.ngay_phan_hoi|date:"d/m/Y H:i" }}
+                </small>
             </div>
 
             <span class="badge 
@@ -255,6 +257,9 @@
         <div class="d-flex justify-content-between">
             <div>
                 <h6>#{{ yc.id }}</h6>
+                <small class="text-muted">
+                    Xử lý: {{ yc.ngay_duyet|date:"d/m/Y H:i" }}
+                </small>
             </div>
 
             <span class="badge 
@@ -270,7 +275,11 @@
         <hr>
 
         <p><b>Nhân viên:</b> {{ yc.nhan_vien.ho_ten }}</p>
-        <p><b>Ca:</b> {{ yc.phan_ca.ca.ten_ca }} - {{ yc.phan_ca.ngay_truc }}</p>
+        {% if yc.ngay_ca %}
+            <p><b>Ca:</b> {{ yc.ten_ca }} - {{ yc.ngay_ca }}</p>
+        {% else %}
+            <p><b>Ca:</b> {{ yc.phan_ca.ca.ten_ca }} - {{ yc.phan_ca.ngay_truc }}</p>
+        {% endif %}
 
         <div class="mt-2">
             <b>Lý do:</b> {{ yc.ly_do }}

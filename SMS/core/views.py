@@ -13,6 +13,14 @@ from datetime import datetime, timedelta, date
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.utils import timezone
+from django.utils.http import urlsafe_base64_decode
+from django.core.mail import send_mail
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
+from django.http import HttpResponse
 
 # ================= LOGIN =================
 def login_view(request):
@@ -459,7 +467,8 @@ def phan_ca_tuan(request):
                     )
 
         return JsonResponse({
-            "status": "success"
+            "status": "success",
+            "message": "<br>".join(trung_ca)
         })
 def copy_tuan_truoc(request):
 
@@ -603,11 +612,11 @@ def duyet_yeu_cau(request):
             # 🔥 ĐÃ XỬ LÝ
             doi_ca_da = XinDoiCa.objects.exclude(
                 trang_thai="CHO_ADMIN"
-            ).order_by("-ngay_gui")
+            ).order_by("-ngay_phan_hoi")
 
             nghi_ca_da = XinNghiCa.objects.exclude(
                 trang_thai="CHO_DUYET"
-            ).order_by("-ngay_gui")
+            ).order_by("-ngay_duyet")
 
         return render(request, "admin/duyet_yeu_cau.html", {
             "doi_ca": doi_ca_cho,
@@ -625,11 +634,11 @@ def duyet_yeu_cau(request):
         doi_ca = XinDoiCa.objects.filter(
             trang_thai="CHO_ADMIN",
             nguoi_xin__co_so=request.user.co_so
-        ).order_by("-ngay_gui")
+        ).order_by("-ngay_phan_hoi")
         nghi_ca = XinNghiCa.objects.filter(
             trang_thai="CHO_DUYET",
             nhan_vien__co_so=request.user.co_so
-        ).order_by("-ngay_gui")
+        ).order_by("-ngay_duyet")
 
         # 🔥 ĐÃ XỬ LÝ (THÊM 2 DÒNG NÀY)
         doi_ca_da = XinDoiCa.objects.filter(
@@ -706,11 +715,15 @@ def chap_nhan_nghi_ca(request, id):
         return JsonResponse({"status": "error", "message": "Đã xử lý"})
 
     phan_ca = yc.phan_ca
+    if phan_ca:
+        yc.ngay_ca = phan_ca.ngay_truc
+        yc.ten_ca = phan_ca.ca.ten_ca
 
     # ✅ cập nhật đơn TRƯỚC
     yc.trang_thai = "CHAP_NHAN"
     yc.nguoi_duyet = request.user
     yc.ngay_duyet = timezone.now()
+    yc.phan_ca = None
     yc.save()
 
     # ✅ SAU ĐÓ mới xóa ca
@@ -834,7 +847,7 @@ def add_user(request):
         )
 
         messages.success(request,"Thêm người dùng thành công")
-        return redirect("/nguoidung/?success=1")
+        return redirect(get_redirect_url(request))
 
     return redirect("nguoidung")
 @login_required
@@ -844,7 +857,7 @@ def edit_user(request, user_id):
     # ❌ manager không được sửa thành admin
     if request.user.vai_tro == "MANAGER" and request.POST.get("vai_tro") == "ADMIN":
         messages.error(request, "Không thể gán quyền Admin")
-        return redirect(request.META.get('HTTP_REFERER', 'nguoidung'))
+        return redirect(get_redirect_url(request))
     if request.method == "POST":
 
         user.ho_ten = request.POST.get("ho_ten")
@@ -854,7 +867,7 @@ def edit_user(request, user_id):
 
         user.save()
 
-    return redirect(request.META.get('HTTP_REFERER', 'nguoidung'))
+    return redirect(get_redirect_url(request))
 
 @login_required
 def lock_user(request, user_id):
@@ -868,7 +881,7 @@ def lock_user(request, user_id):
 
     user.save()
 
-    return redirect(request.META.get('HTTP_REFERER', 'nguoidung'))
+    return redirect(get_redirect_url(request))
 
 @login_required
 def reset_password(request, user_id):
@@ -882,7 +895,7 @@ def reset_password(request, user_id):
         user.password = make_password(new_pass)
         user.save()
 
-    return redirect(request.META.get('HTTP_REFERER', 'nguoidung'))
+    return redirect(get_redirect_url(request))
 
 @login_required
 def delete_user(request, user_id):
@@ -891,7 +904,7 @@ def delete_user(request, user_id):
 
     user.delete()
 
-    return redirect(request.META.get('HTTP_REFERER', 'nguoidung'))
+    return redirect(get_redirect_url(request))
 def check_email(request):
 
     email = request.GET.get("email")
@@ -899,7 +912,14 @@ def check_email(request):
     exists = NguoiDung.objects.filter(email=email).exists()
 
     return JsonResponse({"exists": exists})
+def get_redirect_url(request):
+    # Lấy query từ URL (kể cả khi là POST)
+    query_string = request.META.get("QUERY_STRING", "")
 
+    if query_string:
+        return f"/nguoidung/?{query_string}&success=1"
+    else:
+        return "/nguoidung/?success=1"
 # ================= CƠ SỞ =================
 # DANH SÁCH CƠ SỞ
 @login_required
@@ -1257,6 +1277,8 @@ def yeu_cau_cua_toi(request):
         "count_nghi_ca": nghi_ca_list.count(),
         "count_cho": doi_ca_gui.filter(trang_thai="CHO_DUYET").count()
                     + nghi_ca_list.filter(trang_thai="CHO_DUYET").count(),
+        "today": date.today(),
+        "min_date": date.today() + timedelta(days=2)
     }
 
     return render(request, "staff/yeu_cau_cua_toi.html", context)
@@ -1288,16 +1310,46 @@ def gui_doi_ca(request):
     if request.method == "POST":
 
         phan_ca = PhanCa.objects.get(id=request.POST.get("phan_ca"))
+        ca_muon_doi = PhanCa.objects.get(id=request.POST.get("ca_muon_doi"))
         nguoi_doi = NguoiDung.objects.get(id=request.POST.get("nguoi_doi"))
 
-        # 🔥 CHECK cùng cơ sở
+        # ================= VALIDATE =================
+
+        # 🔥 1. Không được tự đổi với mình
+        if nguoi_doi == request.user:
+            return HttpResponse("Không thể đổi với chính mình")
+
+        # 🔥 2. Phải cùng cơ sở
         if phan_ca.nhan_vien.co_so != nguoi_doi.co_so:
             return HttpResponseForbidden("Khác cơ sở")
+
+        # 🔥 3. Phải cùng ngày
+        if phan_ca.ngay_truc != ca_muon_doi.ngay_truc:
+            return HttpResponse("Phải cùng ngày")
+
+        # 🔥 4. Không được đổi cùng ca
+        if phan_ca.ca_id == ca_muon_doi.ca_id:
+            return HttpResponse("Không thể đổi cùng ca")
+
+        # 🔥 5. Ca muốn đổi phải thuộc người được chọn
+        if ca_muon_doi.nhan_vien != nguoi_doi:
+            return HttpResponse("Người này không có ca bạn chọn")
+
+        # 🔥 6. Không cho duplicate request
+        if XinDoiCa.objects.filter(
+            nguoi_xin=request.user,
+            phan_ca=phan_ca,
+            ca_muon_doi=ca_muon_doi,
+            trang_thai__in=["CHO_NGUOI_NHAN", "CHO_ADMIN"]
+        ).exists():
+            return HttpResponse("Bạn đã gửi yêu cầu rồi")
+
+        # ================= CREATE =================
 
         XinDoiCa.objects.create(
             nguoi_xin=request.user,
             phan_ca=phan_ca,
-            ca_muon_doi_id=request.POST.get("ca_muon_doi"),
+            ca_muon_doi=ca_muon_doi,
             nguoi_doi=nguoi_doi,
             ly_do=request.POST.get("ly_do"),
             trang_thai="CHO_NGUOI_NHAN"
@@ -1317,10 +1369,12 @@ def gui_nghi_ca(request):
             if not phan_ca_id:
                 messages.error(request, "Vui lòng chọn ca!")
                 return redirect("yeu_cau_cua_toi")
-
+            phan_ca = PhanCa.objects.get(id=phan_ca_id) 
             XinNghiCa.objects.create(
                 nhan_vien=request.user,
-                phan_ca_id=phan_ca_id,
+                phan_ca=phan_ca,
+                ngay_ca=phan_ca.ngay_truc,          # ✅ FIX
+                ten_ca=phan_ca.ca.ten_ca,
                 ly_do=ly_do,
                 trang_thai="CHO_DUYET"
             )
@@ -1371,7 +1425,7 @@ def huy_nghi_ca(request, id):
     yc = get_object_or_404(XinNghiCa, id=id, nhan_vien=request.user)
 
     if yc.trang_thai == "CHO_DUYET":
-        yc.trang_thai = "TU_CHOI"
+        yc.trang_thai = "DA_HUY"
         yc.save()
 
     return redirect("yeu_cau_cua_toi")
@@ -1391,16 +1445,74 @@ def huy_doi_ca(request, id):
     return redirect("yeu_cau_cua_toi")
 
 # ================= QUÊN MẬT KHẨU =================
-@login_required
+
 def forgot_password(request):
 
     if request.method == "POST":
+        email = request.POST.get("email")
+
+        try:
+            user = NguoiDung.objects.get(email=email)
+
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+
+            reset_link = request.build_absolute_uri(
+                reverse('self_reset_password', kwargs={
+                    'uidb64': uid,
+                    'token': token
+                })
+            )
+
+            send_mail(
+                "Đặt lại mật khẩu",
+                f"Click link để reset mật khẩu:\n{reset_link}",
+                None,
+                [email],
+                fail_silently=False,
+            )
+
+        except NguoiDung.DoesNotExist:
+            pass  # không báo lỗi để tránh lộ email
 
         return redirect("forgot_password_done")
 
     return render(request, "forgot_password.html")
 
-@login_required
 def forgot_password_done(request):
 
     return render(request, "forgot_password_done.html")
+
+@csrf_exempt
+def self_reset_password(request, uidb64, token):
+    print(">>> ĐANG VÀO RESET PASSWORD")  # debug
+
+    try:
+        uid = urlsafe_base64_decode(uidb64).decode()
+        user = NguoiDung.objects.get(pk=uid)
+    except:
+        user = None
+
+    if user is None:
+        print("❌ user None")
+        return render(request, "reset_invalid.html")
+
+    if not default_token_generator.check_token(user, token):
+        print("❌ token sai")
+        return render(request, "reset_invalid.html")
+
+    if request.method == "POST":
+        password = request.POST.get("password")
+        confirm = request.POST.get("confirm")
+
+        if password != confirm:
+            return render(request, "reset_password.html", {
+                "error": "Mật khẩu không khớp"
+            })
+
+        user.set_password(password)
+        user.save()
+
+        return render(request, "reset_success.html")
+
+    return render(request, "reset_password.html")
